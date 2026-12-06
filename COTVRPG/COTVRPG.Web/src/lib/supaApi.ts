@@ -117,6 +117,7 @@ function campaignDetailObject(c: Row, userId: string) {
     coverUrl: c.cover_url ?? null, privacy: c.privacy, status: c.status,
     createdAt: c.created_at, updatedAt: c.updated_at,
     owner: profileMini(c.owner),
+    inviteCode: c.owner_id === userId ? (c.invite_code ?? null) : null,
     role: me?.role ?? null, favorite: me?.favorite ?? false, memberCount: members.length,
     members: members.map((x: Row) => ({
       id: x.user_id, username: x.user?.username, displayName: x.user?.display_name,
@@ -226,6 +227,14 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
     }
   }
 
+  // ---- entrar por código de convite --------------------------------------
+  if (seg[0] === 'campaigns' && seg[1] === 'join' && seg.length === 2 && m === 'POST') {
+    const res = check(await supabase.rpc('join_campaign_by_code', {
+      p_code: body?.code || body?.inviteCode || '',
+    }), 'Erro ao entrar na campanha') as Row
+    return { campaignId: res.campaignId, name: res.name, alreadyMember: res.alreadyMember }
+  }
+
   if (seg[0] === 'campaigns' && seg.length === 2) {
     const id = seg[1]
     if (m === 'GET') return getCampaignDetail(id, userId)
@@ -275,6 +284,12 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
     return check(await supabase.rpc('create_campaign_invite', {
       p_campaign_id: seg[1], p_username: body.username || null, p_expiration_days: body.expirationDays || 7,
     }), 'Erro ao convidar')
+  }
+  if (seg[0] === 'campaigns' && seg[2] === 'invite-code' && seg.length === 3 && m === 'POST') {
+    const code = check(await supabase.rpc('regenerate_campaign_invite_code', {
+      p_campaign_id: seg[1],
+    }), 'Erro ao gerar código') as string
+    return { inviteCode: code }
   }
   if (seg[0] === 'invites' && seg.length === 1 && m === 'GET') {
     const rows = check(await supabase.from('campaign_invites')

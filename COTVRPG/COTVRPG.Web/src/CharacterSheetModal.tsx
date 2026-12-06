@@ -4,6 +4,7 @@ import {
   calculateAttributeModifier,
   calculateEffectiveAttribute,
   calculateInitiative,
+  calculatePassivePerception,
   calculateProficiency,
   calculateSavingThrow,
   calculateSkill,
@@ -32,7 +33,7 @@ type Props = {
   canManageDeathSaves?:boolean
   onClose:()=>void
   onDelete:()=>void
-  onSave:(payload:{name:string;description:string;portraitUrl:string|null;data:CharacterSheetData})=>Promise<{ok:boolean;conflict?:boolean;message?:string}>
+  onSave:(payload:{name:string;description:string;portraitUrl:string|null;data:CharacterSheetData})=>Promise<{ok:boolean;conflict?:boolean;message?:string;updatedAt?:string}>
   onRoll:(message:string,details?:CharacterRollDetails,messageType?:'card')=>Promise<CharacterRollDetails|void>
   floating?:boolean
   campaignId?:string
@@ -99,6 +100,57 @@ const skills: [string,string,keyof typeof attributeNames][] = [
   ['Religião','Inteligência','intelligence'],['Sobrevivência','Sabedoria','wisdom'],
 ]
 
+// Condições/status padrão de D&D 5e (importado do Encounter-Hub).
+const conditions: [string,string][] = [
+  ['blinded','Cego'],['charmed','Enfeitiçado'],['deafened','Surdo'],
+  ['frightened','Amedrontado'],['grappled','Agarrado'],['incapacitated','Incapacitado'],
+  ['invisible','Invisível'],['paralyzed','Paralisado'],['petrified','Petrificado'],
+  ['poisoned','Envenenado'],['prone','Caído'],['restrained','Impedido'],
+  ['stunned','Atordoado'],['unconscious','Inconsciente'],
+]
+
+function downloadTextFile(filename:string,text:string) {
+  const file=new Blob([text],{type:'text/plain;charset=utf-8'})
+  const url=URL.createObjectURL(file)
+  const link=document.createElement('a')
+  link.href=url
+  link.download=filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+// Gera um resumo em texto da ficha (para "Baixar .txt"), lendo o modelo de
+// dados do COTVRPG e usando os cálculos oficiais.
+function sheetToText(name:string,data:CharacterSheetData):string {
+  const mod=(key:AttributeKey)=>calculateAttributeModifier(calculateEffectiveAttribute(data,key).effectiveValue)
+  const fmt=(value:number)=>value>=0?`+${value}`:`${value}`
+  const activeConditions=conditions.filter(([key])=>Array.isArray(data.conditions)&&data.conditions.includes(key)).map(([,label])=>label)
+  const lines=[
+    'COTV RPG — FICHA DE PERSONAGEM (D&D 5e)','',
+    `Personagem: ${name}`,
+    `Classe: ${data.header?.className||data.header?.classAndLevel||''}   Nível: ${getCharacterLevel(data)}`,
+    `Raça: ${data.header?.race||''}   Antecedente: ${data.header?.background||''}`,
+    `Tendência: ${data.header?.alignment||''}   XP: ${data.header?.xp||''}`,'',
+    `CA ${data.armorClass||'-'}   Iniciativa ${fmt(calculateInitiative(data).effectiveValue)}   Deslocamento ${data.speed||'-'}`,
+    `PV ${data.hp?.current||'-'}/${data.hp?.max||'-'} (+${data.hp?.temporary||0} temp)   Dados de vida ${data.hp?.hitDice||'-'}/${data.hp?.hitDiceTotal||'-'} ${data.hp?.hitDiceType||''}`,
+    `Bônus de proficiência ${fmt(calculateProficiency(data).effectiveValue)}   Percepção passiva ${calculatePassivePerception(data).effectiveValue}`,
+    data.jackOfAllTrades?'Pau para toda obra: sim':'', '',
+    'ATRIBUTOS',
+    ...attributes.map(([key,label])=>`${label}: ${calculateEffectiveAttribute(data,key as AttributeKey).effectiveValue} (${fmt(mod(key as AttributeKey))})   salvaguarda ${fmt(calculateSavingThrow(data,key as AttributeKey).effectiveValue)}`),
+    '','PERÍCIAS',
+    ...skills.map(([skillName,,attr])=>`${skillName}: ${fmt(calculateSkill(data,skillName,attr).effectiveValue)}`),
+    '','CONDIÇÕES', activeConditions.length?activeConditions.join(', '):'Nenhuma',
+    '','ATAQUES',
+    ...(Array.isArray(data.attacks)?data.attacks:[]).map((a:any)=>`${a.name||'Ataque'}: ${fmt(computeAttackBonus(data,a))} ${a.damage||''}${a.damageAttribute?` + ${a.damageAttribute}`:''} ${a.damageType||''}`.trim()),
+    '','INVENTÁRIO',
+    ...(Array.isArray(data.inventory)?data.inventory:[]).map((item:any)=>`${item.quantity||1}x ${item.name||''}`),
+    `Moedas: PC ${data.coins?.pc||0}  PP ${data.coins?.pp||0}  PE ${data.coins?.pe||0}  PO ${data.coins?.po||0}  PL ${data.coins?.pl||0}`,
+    '','HISTÓRIA', data.bio?.history||'',
+  ]
+  return lines.filter(line=>line!=='').join('\n')
+}
 
 export function createDefaultSheetData(): CharacterSheetData {
   return {
@@ -107,6 +159,7 @@ export function createDefaultSheetData(): CharacterSheetData {
     savingThrows:Object.fromEntries(attributes.map(([key])=>[key,{bonus:0,proficient:false,override:false}])),
     skills:Object.fromEntries(skills.map(([name,,attr])=>[name,{bonus:0,proficient:false,attribute:attr,override:false}])),
     inspiration:false, proficiencyBonus:'', armorClass:'', initiative:0, speed:'',
+    jackOfAllTrades:false, conditions:[],
     hp:{max:'',current:'',temporary:'',hitDice:'',hitDiceTotal:'',hitDiceType:'d8',deathSuccesses:0,deathFailures:0},
     attacks:[], inventory:[], coins:{pc:'',pp:'',pe:'',po:'',pl:''},
     narrative:{traits:'',ideals:'',bonds:'',flaws:'',otherProficiencies:'',languages:'',customProficiencies:'',equipment:'',features:'',notes:''},
@@ -133,6 +186,8 @@ function mergeDefaultData(data: CharacterSheetData = {}): CharacterSheetData {
     resources:Array.isArray(data.resources)?data.resources:[],
     customProficiencyEntries:Array.isArray(data.customProficiencyEntries)?data.customProficiencyEntries:[],
     languageEntries:Array.isArray(data.languageEntries)?data.languageEntries:[],
+    conditions:Array.isArray(data.conditions)?data.conditions:[],
+    jackOfAllTrades:Boolean(data.jackOfAllTrades),
     header:{...defaults.header,...data.header},
     attributes:{...defaults.attributes,...data.attributes},
     savingThrows:{...defaults.savingThrows,...data.savingThrows},
@@ -296,6 +351,9 @@ function ExpandableFeature({entry,onEdit,onRemove,managementOpen,onSend}:{entry:
         <button type="button" onClick={event=>{event.stopPropagation();onEdit()}} title="Editar característica" aria-label={`Editar ${entry.name||'característica'}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4Zm9.5-13.5 4 4"/></svg>
         </button>
+        <button type="button" className="card-delete-button" onClick={event=>{event.stopPropagation();onRemove()}} title="Excluir característica" aria-label={`Excluir ${entry.name||'característica'}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-.7 12a2 2 0 0 1-2 2H8.7a2 2 0 0 1-2-2L6 7"/></svg>
+        </button>
       </div>
     </div>
     {expanded&&<div className="saved-spell-details">
@@ -320,6 +378,9 @@ function ExpandableEntry({entry,label,onEdit,onRemove,onSend}:{entry:CharacterSh
         <button type="button" onClick={event=>{event.stopPropagation();onEdit()}} title={`Editar ${label.toLowerCase()}`} aria-label={`Editar ${entry.name||label}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4Zm9.5-13.5 4 4"/></svg>
         </button>
+        <button type="button" className="card-delete-button" onClick={event=>{event.stopPropagation();onRemove()}} title={`Excluir ${label.toLowerCase()}`} aria-label={`Excluir ${entry.name||label}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-.7 12a2 2 0 0 1-2 2H8.7a2 2 0 0 1-2-2L6 7"/></svg>
+        </button>
       </div>
     </div>
     {expanded&&<div className="saved-spell-details">
@@ -337,39 +398,45 @@ function EntryEditor({entry,onChange,onDone,onCancel,label}:{entry:CharacterShee
   </div>
 }
 
-function AttackEditor({attack,onChange,onDone,onCancel}:{attack:CharacterSheetData;onChange:(attack:CharacterSheetData)=>void;onDone:()=>void;onCancel:()=>void}) {
-  const field=(key:string,label:string,type='text')=><label className="spell-edit-field"><span>{label}</span><input type={type} value={attack[key]??''} onChange={event=>onChange({...attack,[key]:event.target.value})}/></label>
+function AttackEditor({attack,data,onChange,onDone,onCancel}:{attack:CharacterSheetData;data:CharacterSheetData;onChange:(attack:CharacterSheetData)=>void;onDone:()=>void;onCancel:()=>void}) {
+  const field=(key:string,label:string,placeholder='',type='text')=><label className="spell-edit-field"><span>{label}</span><input type={type} placeholder={placeholder} value={attack[key]??''} onChange={event=>onChange({...attack,[key]:event.target.value})}/></label>
+  const computedBonus=computeAttackBonus(data,attack)
   return <section className="spell-editor attack-editor" onClick={event=>event.stopPropagation()}>
-    <div className="attack-editor-name">{field('name','Nome do ataque')}</div>
+    <div className="attack-editor-name">{field('name','Nome do ataque','ex.: Espada longa')}</div>
     <div className="attack-editor-field-row">
-      <label className="spell-edit-field"><span>Configuração do ataque</span><select value={attack.attribute||''} onChange={event=>onChange({...attack,attribute:event.target.value})}><option value="">-</option><option value="FOR">Força</option><option value="DES">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="SAB">Sabedoria</option><option value="CAR">Carisma</option></select></label>
+      <label className="spell-edit-field"><span>Atributo do ataque</span><select value={attack.attribute||''} onChange={event=>onChange({...attack,attribute:event.target.value})}><option value="">Nenhum</option><option value="FOR">Força</option><option value="DES">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="SAB">Sabedoria</option><option value="CAR">Carisma</option></select></label>
       <label className="spell-edit-check"><input type="checkbox" checked={Boolean(attack.proficient)} onChange={event=>onChange({...attack,proficient:event.target.checked})}/>Proficiência</label>
     </div>
-    <div className="attack-editor-field-row">{field('range','Alcance')}{field('attackBonus','Bônus de ataque')}</div>
-    <div className="attack-editor-field-row">{field('attack','Tipo de ataque')}{field('damage','Dano e dados')}</div>
-    <div className="attack-editor-field-row">{field('damageAttribute','Modificador de dano')}{field('damageType','Tipo de dano')}</div>
-    <div className="attack-editor-field-row">{field('additionalDamage','Ataques/dano adicionais')}{field('critical','Informações de crítico')}</div>
-    <div className="attack-editor-field-row">{field('save','Salvaguarda')}{field('saveEffect','Efeito em caso de salvaguarda')}</div>
-    <label className="spell-edit-field attack-editor-description"><span>Descrição</span><textarea value={attack.description||''} onChange={event=>onChange({...attack,description:event.target.value})}/></label>
+    <div className="attack-editor-field-row">{field('range','Alcance','ex.: 1,5 m ou 9/27 m')}{field('attackBonus','Bônus extra (além de atributo + proficiência)','ex.: +1')}</div>
+    <p className="attack-computed-hint">Bônus de ataque total (automático): <strong>{formatSigned(computedBonus)}</strong></p>
+    <div className="attack-editor-field-row">{field('attack','Tipo de ataque','ex.: Corpo a corpo')}{field('damage','Dano e dados','ex.: 1d8')}</div>
+    <div className="attack-editor-field-row">{field('damageAttribute','Modificador de dano','ex.: DES ou +2')}{field('damageType','Tipo de dano','ex.: cortante')}</div>
+    <div className="attack-editor-field-row">{field('additionalDamage','Dano adicional','ex.: 1d6 fogo')}{field('critical','Informações de crítico','ex.: 19-20 ou 2d8')}</div>
+    <div className="attack-editor-field-row">{field('save','Salvaguarda','ex.: DES CD 15')}{field('saveEffect','Efeito em caso de salvaguarda','ex.: metade do dano')}</div>
+    <label className="spell-edit-field attack-editor-description"><span>Descrição</span><textarea placeholder="Detalhes do ataque, propriedades da arma, etc." value={attack.description||''} onChange={event=>onChange({...attack,description:event.target.value})}/></label>
     <div className="spell-editor-actions attack-editor-actions"><button type="button" onClick={onCancel}>Cancelar</button><button type="button" onClick={onDone}>Pronto</button></div>
   </section>
 }
 
-function AttackCard({attack,onEdit,onRemove,onRoll,onRollDamage}:{attack:CharacterSheetData;onEdit:()=>void;onRemove:()=>void;onRoll:()=>void;onRollDamage:()=>void}) {
+function AttackCard({attack,data,onEdit,onRemove,onRoll,onRollDamage}:{attack:CharacterSheetData;data:CharacterSheetData;onEdit:()=>void;onRemove:()=>void;onRoll:()=>void;onRollDamage:()=>void}) {
   const [expanded,setExpanded]=useState(false)
+  const bonus=computeAttackBonus(data,attack)
+  const summary=attackDamageSummary(attack)
   return <article className={`saved-spell attack-card${expanded?' expanded':''}`}>
     <div className="attack-card-actions">
       <button className="saved-spell-title attack-roll-button" type="button" onClick={onRoll} title="Rolar ataque">
+        <span className="attack-roll-bonus">{formatSigned(bonus)}</span>
         <span>{attack.name||'Ataque sem nome'}</span>
       </button>
       <button type="button" className="attack-description-toggle" onClick={()=>setExpanded(value=>!value)}>{expanded?'−':'+'}</button>
       <button type="button" className="attack-edit-button" onClick={onEdit}>Editar</button>
     </div>
+    {summary&&<div className="attack-card-summary">{summary}</div>}
     {expanded&&<div className="saved-spell-details">
       {attack.attack&&<p><strong>Ataque:</strong> {attack.attack}</p>}
       {(attack.attribute||attack.proficient)&&<p><strong>Atributo:</strong> {attack.attribute||'-'} {attack.proficient?'· Proficiente':''}</p>}
+      <p><strong>Bônus de ataque:</strong> {formatSigned(bonus)}</p>
       {attack.range&&<p><strong>Alcance:</strong> {attack.range}</p>}
-      {attack.attackBonus!==''&&attack.attackBonus!=null&&<p><strong>Bônus:</strong> {attack.attackBonus}</p>}
       {attack.damage&&<p><strong>Dano:</strong> {attack.damage}{attack.damageAttribute?` + ${attack.damageAttribute}`:''}{attack.damageType?` · ${attack.damageType}`:''}</p>}
       {attack.critical&&<p><strong>Crítico:</strong> {attack.critical}</p>}
       {attack.additionalDamage&&<p><strong>Dano adicional:</strong> {attack.additionalDamage}</p>}
@@ -387,6 +454,45 @@ function parseDice(expression:string) {
   const sides=Number(match[2])
   if(count<1||count>100||sides<2||sides>100000)return null
   return {count,sides,bonus:Number(match[4]||0)*(match[3]==='-'?-1:1)}
+}
+
+// Abreviações usadas nos selects (FOR/DES/...) -> chave de atributo.
+const attrAbbrToKey:Record<string,AttributeKey>={
+  FOR:'strength',DES:'dexterity',CON:'constitution',
+  INT:'intelligence',SAB:'wisdom',CAR:'charisma',
+}
+function formatSigned(value:number){return value>=0?`+${value}`:`${value}`}
+
+// Bônus de ataque automático (modelo do Encounter): modificador do atributo
+// escolhido + proficiência (se marcada) + o bônus extra digitado.
+function computeAttackBonus(data:CharacterSheetData,attack:CharacterSheetData):number {
+  const key=attrAbbrToKey[String(attack.attribute||'').toUpperCase()]
+  const abilityMod=key?calculateAttributeModifier(calculateEffectiveAttribute(data,key).effectiveValue):0
+  const prof=attack.proficient?calculateProficiency(data).effectiveValue:0
+  const extra=Number(attack.attackBonus)||0
+  return abilityMod+prof+extra
+}
+
+// Resumo de dano legível para o card (ex.: "1d8 + DES cortante").
+function attackDamageSummary(attack:CharacterSheetData):string {
+  if(!attack.damage&&!attack.damageType)return ''
+  return `${attack.damage||''}${attack.damageAttribute?` + ${attack.damageAttribute}`:''}${attack.damageType?` ${attack.damageType}`:''}`.trim()
+}
+
+// Conjuração automática (modelo do Encounter): CD = 8 + PB + mod do atributo;
+// ataque mágico = PB + mod do atributo. Aceita override manual (texto digitado).
+function spellcastingAbilityKey(data:CharacterSheetData):AttributeKey|null {
+  return attrAbbrToKey[String(data.spells?.spellcastingAbility||'').toUpperCase()]||null
+}
+function computeSpellSaveDc(data:CharacterSheetData):number|null {
+  const key=spellcastingAbilityKey(data)
+  if(!key)return null
+  return 8+calculateProficiency(data).effectiveValue+calculateAttributeModifier(calculateEffectiveAttribute(data,key).effectiveValue)
+}
+function computeSpellAttackBonus(data:CharacterSheetData):number|null {
+  const key=spellcastingAbilityKey(data)
+  if(!key)return null
+  return calculateProficiency(data).effectiveValue+calculateAttributeModifier(calculateEffectiveAttribute(data,key).effectiveValue)
 }
 
 export function CharacterSheetModal({character,busy,canDelete,canManageDeathSaves=false,onClose,onDelete,onSave,onRoll,floating=false,campaignId}:Props) {
@@ -461,6 +567,10 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
     setSaveError('')
     try{
       const result=await onSave(nextPayload)
+      // Marca o updatedAt do nosso próprio save para que o efeito de
+      // sincronização remota NÃO reinterprete esse retorno como edição externa
+      // e reset o draft (o que causava um loop infinito de salvamentos).
+      if(result.ok&&result.updatedAt)remoteUpdatedAtRef.current=result.updatedAt
       if(!result.ok){
         setSaveState('error')
         setSaveError(result.message||'Erro ao salvar')
@@ -616,6 +726,10 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
 
   const attackRows=useMemo(()=>Array.isArray(draft.attacks)?draft.attacks:[],[draft.attacks])
   const spellLevels=useMemo(()=>draft.spells.levels||[],[draft.spells.levels])
+  // CD efetiva (digitada tem prioridade; senão a calculada automaticamente).
+  const effectiveSpellSaveDc=String(draft.spells.spellSaveDC||'').trim()!==''
+    ? String(draft.spells.spellSaveDC)
+    : (computeSpellSaveDc(draft)!=null?String(computeSpellSaveDc(draft)):'')
 
   function removeArray(key:'attacks',index:number) {
     setDraft(current=>({...current,[key]:((current[key]||[]) as any[]).filter((_,i)=>i!==index)}))
@@ -654,7 +768,7 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
     })
     const next={...structuredClone(draft),resources}
     setDraft(next)
-    onSave({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:next})
+    void saveCurrent({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:next})
   }
 
   function removeSpell(levelIndex:number,index:number) {
@@ -785,7 +899,7 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
       next.rests={...(next.rests||{}),[kind]:timestamp}
       return next
     })
-    onSave({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:nextDraft})
+    void saveCurrent({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:nextDraft})
     const restoredResources=resources.filter((resource,index)=>
       JSON.stringify(resource)!==JSON.stringify((draft.resources||[])[index])
     ).map(resource=>resource.name||'Recurso')
@@ -882,6 +996,7 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
           <span className={`sheet-save-state ${saveState}`} role="status" title={saveError||undefined}>
             {saveState==='saving'?'Salvando...':saveState==='error'?`Erro ao salvar${saveError?`: ${saveError}`:''}`:'Salvo'}
           </span>
+          <button type="button" className="sheet-export" onClick={()=>downloadTextFile(`${(name||'ficha').replace(/[^\w.-]+/g,'_')}.txt`,sheetToText(name||character.name,draft))} title="Baixar a ficha em texto">Baixar .txt</button>
           {canDelete&&<button type="button" className="sheet-delete" onClick={onDelete}>Excluir</button>}
           <button type="button" className="sheet-close" onClick={()=>void closeSheet()}>Fechar</button>
           <button type="submit" className="sheet-save" disabled={busy}>{busy?'Salvando...':'Salvar ficha'}</button>
@@ -918,6 +1033,7 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
           <aside className="skill-column">
             <div className="sheet-inline-stats">
               <label><span>Inspiração</span><input type="checkbox" checked={Boolean(draft.inspiration)} onChange={e=>setPath('inspiration',e.target.checked)} /></label>
+              <label title="Metade do bônus de proficiência em testes sem proficiência"><span>Pau para toda obra</span><input type="checkbox" checked={Boolean(draft.jackOfAllTrades)} onChange={e=>setPath('jackOfAllTrades',e.target.checked)} /></label>
               <label onClick={()=>void onRoll(`${name} — Bônus de Proficiência: +${calculateProficiency(draft).effectiveValue}`,undefined,'card')}><span>Bônus de Proficiência</span><input aria-label="Bônus de Proficiência" value={draft.overrides?.proficiencyBonus?.value ?? calculateProficiency(draft).effectiveValue} onClick={e=>e.stopPropagation()} onChange={e=>{
                 const value=Number(e.target.value)
                 setDraft(current=>({
@@ -978,7 +1094,20 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
               {(draft.languageEntries||[]).map((entry:any,index:number)=><article key={entry.id||index}><ExpandableEntry label="Proficiência ou idioma" entry={entry} onSend={()=>void onRoll(`${name} — Proficiência ou idioma: ${entry.name||'Sem nome'}${entry.description?`\n${entry.description}`:''}`,undefined,'card')} onEdit={()=>setLanguageEditor({index,entry:{...entry}})} onRemove={()=>setDraft(current=>({...current,languageEntries:current.languageEntries.filter((_:any,i:number)=>i!==index)}))} /></article>)}
               {!draft.languageEntries?.length&&[draft.narrative.otherProficiencies,draft.narrative.languages].filter(Boolean).length>0&&<button type="button" className="legacy-list-note" onClick={()=>void onRoll(`${name} — Outras proficiências & idiomas:\n${[draft.narrative.otherProficiencies,draft.narrative.languages].filter(Boolean).join('\n')}`,undefined,'card')}>{[draft.narrative.otherProficiencies,draft.narrative.languages].filter(Boolean).join('\n')}</button>}
             </section>
-            <label className="passive-perception"><span>Percepção passiva</span><input value={draft.passivePerception} onChange={e=>setPath('passivePerception',e.target.value)} /></label>
+            <label className="passive-perception" onClick={()=>void onRoll(`${name} — Percepção passiva: ${calculatePassivePerception(draft).effectiveValue}`,undefined,'card')}>
+              <span>Percepção passiva</span>
+              <input aria-label="Percepção passiva" value={draft.overrides?.passivePerception?.value ?? calculatePassivePerception(draft).effectiveValue} onClick={e=>e.stopPropagation()} onChange={e=>{
+                const value=Number(e.target.value)
+                setDraft(current=>({
+                  ...current,
+                  passivePerception:e.target.value,
+                  overrides:{
+                    ...(current.overrides||{}),
+                    passivePerception:e.target.value.trim()!==''&&Number.isFinite(value)?{value,source:'manual',reason:'Override manual'}:null,
+                  },
+                }))
+              }} title={`Calculado: ${calculatePassivePerception(draft).computedValue} (10 + Percepção).`} />
+            </label>
           </aside>
           </div>
 
@@ -1028,18 +1157,25 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
                 </section>
               </div>
             </section>
+            <section className="conditions-area ornate-section">
+              <h3>Condições</h3>
+              <div className="sheet-conditions">
+                {conditions.map(([key,label])=>{
+                  const active=Array.isArray(draft.conditions)&&draft.conditions.includes(key)
+                  return <button type="button" key={key} className={`condition-chip${active?' active':''}`} aria-pressed={active} onClick={()=>setDraft(current=>{
+                    const list=Array.isArray(current.conditions)?current.conditions:[]
+                    return {...current,conditions:active?list.filter((item:string)=>item!==key):[...list,key]}
+                  })}>{label}</button>
+                })}
+              </div>
+            </section>
             <section className="attacks-area ornate-section">
               <h3>Ataques & Conjuração</h3>
-              {attackEditor&&<AttackEditor attack={attackEditor.attack} onChange={attack=>setAttackEditor({...attackEditor,attack})} onDone={saveAttackEditor} onCancel={()=>setAttackEditor(null)} />}
-              {attackRows.map((attack:any,index:number)=><AttackCard key={attack.id||index} attack={attack} onEdit={()=>setAttackEditor({index,attack:{...attack}})} onRemove={()=>removeArray('attacks',index)} onRollDamage={()=>void roll(`Dano: ${attack.name||'Ataque'}`,String(attack.damage),0,'','Dano')} onRoll={async()=>{
+              {attackEditor&&<AttackEditor attack={attackEditor.attack} data={draft} onChange={attack=>setAttackEditor({...attackEditor,attack})} onDone={saveAttackEditor} onCancel={()=>setAttackEditor(null)} />}
+              {attackRows.map((attack:any,index:number)=><AttackCard key={attack.id||index} attack={attack} data={draft} onEdit={()=>setAttackEditor({index,attack:{...attack}})} onRemove={()=>removeArray('attacks',index)} onRollDamage={()=>void roll(`Dano: ${attack.name||'Ataque'}`,String(attack.damage),0,'','Dano')} onRoll={async()=>{
                 const description=[`Ataque: ${attack.attack||'não definido'}`,attack.range?`Alcance: ${attack.range}`:'',attack.damage?`Dano: ${attack.damage}${attack.damageAttribute?` + ${attack.damageAttribute}`:''}${attack.damageType?` (${attack.damageType})`:''}`:'',attack.critical?`Crítico: ${attack.critical}`:'',attack.save?`Salvaguarda: ${attack.save}${attack.saveEffect?` — ${attack.saveEffect}`:''}`:'',attack.description?`Descrição: ${attack.description}`:''].filter(Boolean).join('\n')
-                if(attack.attackBonus!==''&&attack.attackBonus!=null){
-                  await roll(`Ataque: ${attack.name||'Ataque'}`,'d20',Number(attack.attackBonus||0),'Bônus de ataque','Ataque')
-                  await onRoll(`${character.name} — ${attack.name||'Ataque'}\n${description}`,undefined,'card')
-                }else{
-                  setRollFeedback(`Ataque sem bônus configurado: ${attack.name||'Ataque'}`)
-                  await onRoll(`${character.name} — ${attack.name||'Ataque'}\n${description}`,undefined,'card')
-                }
+                await roll(`Ataque: ${attack.name||'Ataque'}`,'d20',computeAttackBonus(draft,attack),'Bônus de ataque','Ataque')
+                await onRoll(`${character.name} — ${attack.name||'Ataque'}\n${description}`,undefined,'card')
               }} />)}
               <button type="button" className="add-sheet-row" onClick={()=>setAttackEditor({index:null,attack:{name:'',attack:'',attribute:'',proficient:false,range:'',attackBonus:'',damage:'',damageAttribute:'',damageType:'',critical:'',additionalDamage:'',save:'',saveEffect:'',description:''}})}>+ Adicionar ataque</button>
             </section>
@@ -1049,13 +1185,23 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
               <div className="coin-row">
                 {([['pc','PC'],['pp','PP'],['pe','PE'],['po','PO'],['pl','PL']] as const).map(([key,label])=><label key={key}><span>{label}</span><input type="number" value={draft.coins[key]} onChange={e=>setPath(`coins.${key}`,e.target.value)} /></label>)}
               </div>
+              {(()=>{
+                const totalWeight=(draft.inventory||[]).reduce((sum:number,item:any)=>sum+(Number(item.weight)||0)*(Number(item.quantity)||0),0)
+                const capacity=calculateEffectiveAttribute(draft,'strength').effectiveValue*7.5
+                const over=totalWeight>capacity
+                return <div className={`carry-summary${over?' over':''}`} title="Carga total transportada × capacidade (Força × 7,5 kg)">
+                  <span>Peso total <strong>{totalWeight%1===0?totalWeight:totalWeight.toFixed(1)} kg</strong></span>
+                  <span>Capacidade <strong>{capacity%1===0?capacity:capacity.toFixed(1)} kg</strong></span>
+                  {over&&<span className="carry-over-note">Sobrecarregado</span>}
+                </div>
+              })()}
               <div className="inventory-heading"><span>Item</span><span>Qtd.</span><span>Peso</span><span>Categoria / descrição</span></div>
               {(draft.inventory||[]).map((item:any,index:number)=><div className="inventory-row" key={item.id||index}>
                 <input aria-label="Nome do item" value={item.name||''} onChange={e=>updateInventory(index,'name',e.target.value)} />
                 <input aria-label="Quantidade" type="number" value={item.quantity??''} onChange={e=>updateInventory(index,'quantity',e.target.value)} />
                 <input aria-label="Peso" value={item.weight||''} onChange={e=>updateInventory(index,'weight',e.target.value)} />
                 <input aria-label="Categoria ou descrição" value={item.description||''} onChange={e=>updateInventory(index,'description',e.target.value)} />
-                {inventoryManagerOpen&&<button type="button" aria-label={`Excluir ${item.name||`item ${index+1}`}`} onClick={()=>removeInventory(index)}>Excluir</button>}
+                {inventoryManagerOpen&&<button type="button" className="inventory-delete" aria-label={`Excluir ${item.name||`item ${index+1}`}`} title="Excluir item" onClick={()=>removeInventory(index)}>✕</button>}
               </div>)}
               <button type="button" className="add-sheet-row" onClick={()=>setDraft(current=>({...current,inventory:[...(current.inventory||[]),{id:crypto.randomUUID(),name:'',quantity:1,weight:'',description:''}]}))}>+ Adicionar item</button>
             </section>
@@ -1109,7 +1255,7 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
                       <span>{field==='total'?'Total':'Atual'}</span>
                       <div className="resource-counter">
                         <button type="button" aria-label={`Diminuir ${field==='total'?'total':'quantidade atual'} de ${resource.name||'recurso'}`} onClick={()=>adjustResource(index,field,-1)}>−</button>
-                        <input type="number" min="0" step="1" inputMode="numeric" aria-label={`${field==='total'?'Total':'Atual'} de ${resource.name||'recurso'}`} value={resource[field]??''} onChange={event=>updateResource(index,field,event.target.value)} onBlur={()=>onSave({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:draft})}/>
+                        <input type="number" min="0" step="1" inputMode="numeric" aria-label={`${field==='total'?'Total':'Atual'} de ${resource.name||'recurso'}`} value={resource[field]??''} onChange={event=>updateResource(index,field,event.target.value)} onBlur={()=>void saveCurrent({name:name.trim()||character.name,description,portraitUrl:portraitUrl.trim()||null,data:draft})}/>
                         <button type="button" aria-label={`Aumentar ${field==='total'?'total':'quantidade atual'} de ${resource.name||'recurso'}`} onClick={()=>adjustResource(index,field,1)}>+</button>
                       </div>
                     </label>)}
@@ -1166,20 +1312,20 @@ export function CharacterSheetModal({character,busy,canDelete,canManageDeathSave
       {tab==='spells'&&<div className="sheet-page sheet-spells">
         <header className="bio-title"><p>Grimório</p><h2>{name}</h2></header>
         <div className="spell-header-grid">
-          <label><span>Atributo de conjuração</span><input value={draft.spells.spellcastingAbility} onChange={e=>setPath('spells.spellcastingAbility',e.target.value)} /></label>
-          <label><span>CD da magia</span><input value={draft.spells.spellSaveDC} onChange={e=>setPath('spells.spellSaveDC',e.target.value)} /></label>
-          <label><span>Bônus de ataque mágico</span><input value={draft.spells.spellAttackBonus} onChange={e=>setPath('spells.spellAttackBonus',e.target.value)} /></label>
+          <label><span>Atributo de conjuração</span><select value={draft.spells.spellcastingAbility||''} onChange={e=>setPath('spells.spellcastingAbility',e.target.value)}><option value="">Nenhum</option><option value="FOR">Força</option><option value="DES">Destreza</option><option value="CON">Constituição</option><option value="INT">Inteligência</option><option value="SAB">Sabedoria</option><option value="CAR">Carisma</option></select></label>
+          <label><span>CD da magia</span><input aria-label="CD da magia" value={String(draft.spells.spellSaveDC||'').trim()!==''?draft.spells.spellSaveDC:(computeSpellSaveDc(draft)??'')} onChange={e=>setPath('spells.spellSaveDC',e.target.value)} title={spellcastingAbilityKey(draft)?`Automático: 8 + proficiência + modificador (${computeSpellSaveDc(draft)}). Digite para sobrescrever.`:'Selecione o atributo de conjuração para calcular.'} /></label>
+          <label><span>Bônus de ataque mágico</span><input aria-label="Bônus de ataque mágico" value={String(draft.spells.spellAttackBonus||'').trim()!==''?draft.spells.spellAttackBonus:(computeSpellAttackBonus(draft)!=null?formatSigned(computeSpellAttackBonus(draft)!):'')} onChange={e=>setPath('spells.spellAttackBonus',e.target.value)} title={spellcastingAbilityKey(draft)?`Automático: proficiência + modificador (${formatSigned(computeSpellAttackBonus(draft)!)}). Digite para sobrescrever.`:'Selecione o atributo de conjuração para calcular.'} /></label>
         </div>
         <section className="ornate-section cantrip-section">
           <header className="spell-section-heading"><h3>Truques</h3><button type="button" onClick={()=>openSpellEditor('cantrips',null,null)}>+ Adicionar truque</button></header>
           {spellEditor?.collection==='cantrips'&&<SpellEditor spell={spellEditor.spell} onChange={spell=>setSpellEditor({...spellEditor,spell})} onDone={saveSpellEditor} onCancel={()=>setSpellEditor(null)} />}
-          {(draft.spells.cantrips||[]).map((spell:any,index:number)=><SpellCard key={spell.id||`cantrip-${index}`} spell={normalizeSpell(typeof spell==='string'?{name:spell}:spell)} onEdit={()=>openSpellEditor('cantrips',null,index,spell)} onRemove={()=>setDraft(current=>{const next=structuredClone(current);const removed=next.spells.cantrips[index];next.spells.cantrips.splice(index,1);if(removed?.id)next.attacks=(next.attacks||[]).filter((attack:any)=>attack.sourceSpellId!==removed.id);return next})} onRoll={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);if(normalized.roll)void roll(`Magia: ${normalized.name||'Truque'}`,normalized.roll,0,'','Magia');else void onRoll(formatSpellDescription(name,normalized,0,draft.spells.spellSaveDC),undefined,'card')}} onSend={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);void onRoll(formatSpellDescription(name,normalized,0,draft.spells.spellSaveDC),undefined,'card')}} />)}
+          {(draft.spells.cantrips||[]).map((spell:any,index:number)=><SpellCard key={spell.id||`cantrip-${index}`} spell={normalizeSpell(typeof spell==='string'?{name:spell}:spell)} onEdit={()=>openSpellEditor('cantrips',null,index,spell)} onRemove={()=>setDraft(current=>{const next=structuredClone(current);const removed=next.spells.cantrips[index];next.spells.cantrips.splice(index,1);if(removed?.id)next.attacks=(next.attacks||[]).filter((attack:any)=>attack.sourceSpellId!==removed.id);return next})} onRoll={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);if(normalized.roll)void roll(`Magia: ${normalized.name||'Truque'}`,normalized.roll,0,'','Magia');else void onRoll(formatSpellDescription(name,normalized,0,effectiveSpellSaveDc),undefined,'card')}} onSend={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);void onRoll(formatSpellDescription(name,normalized,0,effectiveSpellSaveDc),undefined,'card')}} />)}
         </section>
         <div className="spell-level-grid">
           {spellLevels.map((level:any,levelIndex:number)=><section className="ornate-section spell-level" key={`spell-level-${level.level}-${levelIndex}`}>
             <header className="spell-level-heading"><h3>{level.level}º nível</h3><div><label><span>Espaços</span><input value={level.total||''} onChange={e=>setPath(`spells.levels.${levelIndex}.total`,e.target.value)} /></label><label><span>Usados</span><input value={level.used||''} onChange={e=>setPath(`spells.levels.${levelIndex}.used`,e.target.value)} /></label></div></header>
             {spellEditor?.collection==='level'&&spellEditor.levelIndex===levelIndex&&<SpellEditor spell={spellEditor.spell} onChange={spell=>setSpellEditor({...spellEditor,spell})} onDone={saveSpellEditor} onCancel={()=>setSpellEditor(null)} />}
-            {(level.spells||[]).map((spell:any,index:number)=><SpellCard key={spell.id||`spell-${level.level}-${index}`} spell={normalizeSpell(typeof spell==='string'?{name:spell}:spell)} onEdit={()=>openSpellEditor('level',levelIndex,index,spell)} onRemove={()=>removeSpell(levelIndex,index)} onRoll={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);if(normalized.roll)void roll(`Magia: ${normalized.name||'Magia'}`,normalized.damageDice||normalized.roll,0,'','Magia');else void onRoll(formatSpellDescription(name,normalized,level.level,draft.spells.spellSaveDC),undefined,'card')}} onSend={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);void onRoll(formatSpellDescription(name,normalized,level.level,draft.spells.spellSaveDC),undefined,'card')}} />)}
+            {(level.spells||[]).map((spell:any,index:number)=><SpellCard key={spell.id||`spell-${level.level}-${index}`} spell={normalizeSpell(typeof spell==='string'?{name:spell}:spell)} onEdit={()=>openSpellEditor('level',levelIndex,index,spell)} onRemove={()=>removeSpell(levelIndex,index)} onRoll={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);if(normalized.roll)void roll(`Magia: ${normalized.name||'Magia'}`,normalized.damageDice||normalized.roll,0,'','Magia');else void onRoll(formatSpellDescription(name,normalized,level.level,effectiveSpellSaveDc),undefined,'card')}} onSend={()=>{const normalized=normalizeSpell(typeof spell==='string'?{name:spell}:spell);void onRoll(formatSpellDescription(name,normalized,level.level,effectiveSpellSaveDc),undefined,'card')}} />)}
             <button type="button" className="add-sheet-row" onClick={()=>openSpellEditor('level',levelIndex,null)}>+ Adicionar magia</button>
           </section>)}
         </div>

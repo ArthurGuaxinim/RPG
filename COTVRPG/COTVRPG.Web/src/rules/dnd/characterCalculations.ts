@@ -4,6 +4,7 @@ import type { AttributeKey, DerivedValue, Modifier, OverrideValue } from './type
 export type CharacterCalculationData = {
   header?: { level?: string | number }
   proficiencyBonus?: string | number
+  jackOfAllTrades?: boolean
   overrides?: Record<string, OverrideValue | null>
   attributes?: Record<string, { value?: string | number; permanentBonus?: number; temporaryBonus?: number; override?: boolean }>
   skills?: Record<string, { proficient?: boolean; expertise?: boolean; attribute?: AttributeKey; bonus?: string | number; override?: OverrideValue | null }>
@@ -54,6 +55,13 @@ export function calculateProficiency(data: CharacterCalculationData): DerivedVal
   }
 }
 
+// "Pau para toda obra" (Jack of all trades): metade do bônus de proficiência
+// (arredondado para baixo) em testes de habilidade SEM proficiência.
+export function jackOfAllTradesBonus(data: CharacterCalculationData): number {
+  if (!data.jackOfAllTrades) return 0
+  return Math.floor(calculateProficiency(data).effectiveValue / 2)
+}
+
 export function calculateSkill(
   data: CharacterCalculationData,
   name: string,
@@ -67,15 +75,19 @@ export function calculateSkill(
   const state: 'none' | 'proficient' | 'expertise' =
     skill.expertise ? 'expertise' : skill.proficient ? 'proficient' : 'none'
   const proficiencyMultiplier = state === 'expertise' ? 2 : state === 'proficient' ? 1 : 0
-  const proficiencyContribution = proficiency * proficiencyMultiplier
+  const jackBonus = state === 'none' ? jackOfAllTradesBonus(data) : 0
+  const proficiencyContribution = proficiency * proficiencyMultiplier + jackBonus
   const legacyBonus = Number(skill.bonus || 0)
   const additionalBonus = Number.isFinite(legacyBonus) ? legacyBonus : 0
   const effectiveAdditional = skill.override ? Number(skill.override.value) : additionalBonus
   const modifiers: Modifier[] = [
     asModifier(`Atributo ${attributeKey}`, attributeModifier, 'attribute'),
   ]
-  if (proficiencyContribution) {
-    modifiers.push(asModifier(state === 'expertise' ? 'Expertise' : 'Proficiência', proficiencyContribution, 'proficiency'))
+  if (proficiencyMultiplier) {
+    modifiers.push(asModifier(state === 'expertise' ? 'Expertise' : 'Proficiência', proficiency * proficiencyMultiplier, 'proficiency'))
+  }
+  if (jackBonus) {
+    modifiers.push(asModifier('Pau para toda obra', jackBonus, 'proficiency'))
   }
   if (effectiveAdditional) {
     modifiers.push(asModifier('Bônus adicional', effectiveAdditional, 'custom'))
@@ -91,8 +103,9 @@ export function calculateSkill(
     modifiers,
     breakdown: [
       `${attributeKey} ${attributeModifier >= 0 ? '+' : ''}${attributeModifier}`,
-      state === 'expertise' ? `Expertise 2 × PB (+${proficiencyContribution})` :
-        state === 'proficient' ? `Proficiência (+${proficiencyContribution})` : 'Sem proficiência',
+      state === 'expertise' ? `Expertise 2 × PB (+${proficiency * proficiencyMultiplier})` :
+        state === 'proficient' ? `Proficiência (+${proficiency * proficiencyMultiplier})` : 'Sem proficiência',
+      ...(jackBonus ? [`Pau para toda obra (+${jackBonus})`] : []),
       ...(effectiveAdditional ? [`Bônus adicional ${effectiveAdditional >= 0 ? '+' : ''}${effectiveAdditional}`] : []),
     ],
   }
@@ -130,18 +143,47 @@ export function calculateSavingThrow(
 
 export function calculateInitiative(data: CharacterCalculationData & { initiative?: string | number }): DerivedValue {
   const dexterityModifier = calculateAttributeModifier(calculateEffectiveAttribute(data, 'dexterity').effectiveValue)
+  const jackBonus = jackOfAllTradesBonus(data)
   const legacyInitiative = Number(data.initiative)
   const override = data.overrides?.initiative ||
     (String(data.initiative || '').trim() !== '' && Number.isFinite(legacyInitiative)
       ? { value: legacyInitiative, source: 'manual' as const }
       : null)
-  const computed = dexterityModifier
+  const computed = dexterityModifier + jackBonus
+  const modifiers: Modifier[] = [asModifier('Modificador de Destreza', dexterityModifier, 'dexterity')]
+  if (jackBonus) modifiers.push(asModifier('Pau para toda obra', jackBonus, 'proficiency'))
   return {
     baseValue: dexterityModifier,
     computedValue: computed,
     override,
     effectiveValue: override ? override.value : computed,
-    modifiers: [asModifier('Modificador de Destreza', dexterityModifier, 'dexterity')],
-    breakdown: [`Destreza ${dexterityModifier >= 0 ? '+' : ''}${dexterityModifier}`],
+    modifiers,
+    breakdown: [
+      `Destreza ${dexterityModifier >= 0 ? '+' : ''}${dexterityModifier}`,
+      ...(jackBonus ? [`Pau para toda obra (+${jackBonus})`] : []),
+    ],
+  }
+}
+
+// Percepção passiva = 10 + bônus de Percepção (inclui proficiência/expertise/
+// pau para toda obra). Aceita override manual via overrides.passivePerception
+// ou o campo legado `passivePerception`.
+export function calculatePassivePerception(
+  data: CharacterCalculationData & { passivePerception?: string | number },
+): DerivedValue {
+  const perception = calculateSkill(data, 'Percepção', 'wisdom')
+  const computed = 10 + perception.effectiveValue
+  const legacy = Number(data.passivePerception)
+  const override = data.overrides?.passivePerception ||
+    (String(data.passivePerception ?? '').trim() !== '' && Number.isFinite(legacy)
+      ? { value: legacy, source: 'manual' as const }
+      : null)
+  return {
+    baseValue: computed,
+    computedValue: computed,
+    override,
+    effectiveValue: override ? override.value : computed,
+    modifiers: [asModifier('Base', 10, 'base'), ...perception.modifiers],
+    breakdown: [`Base 10`, `Percepção ${perception.effectiveValue >= 0 ? '+' : ''}${perception.effectiveValue}`],
   }
 }

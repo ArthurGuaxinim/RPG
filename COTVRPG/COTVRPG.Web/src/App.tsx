@@ -884,6 +884,32 @@ function App() {
     try{const data=await api(`/campaigns/${campaign.id}/invites`,'POST',{username:form.get('username')||null,expirationDays:7});setInviteOpen(false);setMessage(`Convite criado${data.code?'':' para o usuário'}`)}
     catch(e){setError(e instanceof Error?e.message:'Erro ao convidar')}finally{setBusy(false)}
   }
+  async function joinByCode(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();const form=new FormData(event.currentTarget)
+    const code=String(form.get('code')||'').trim()
+    if(!code)return
+    setBusy(true)
+    try{
+      const data=await api('/campaigns/join','POST',{code})
+      event.currentTarget.reset()
+      await refreshLobby()
+      await openCampaign(data.campaignId)
+      setMessage(data.alreadyMember?'Você já participa desta campanha.':`Você entrou em ${data.name}!`)
+    }
+    catch(e){setError(e instanceof Error?e.message:'Erro ao entrar na campanha')}finally{setBusy(false)}
+  }
+  async function regenerateInviteCode() {
+    if(!campaign)return
+    if(!confirm('Gerar um novo código? O código atual deixará de funcionar.'))return
+    setBusy(true)
+    try{const data=await api(`/campaigns/${campaign.id}/invite-code`,'POST');setCampaign((current:any)=>current?{...current,inviteCode:data.inviteCode}:current);setMessage('Novo código de convite gerado')}
+    catch(e){setError(e instanceof Error?e.message:'Erro ao gerar código')}finally{setBusy(false)}
+  }
+  async function copyInviteCode() {
+    if(!campaign?.inviteCode)return
+    try{await navigator.clipboard.writeText(campaign.inviteCode);setMessage('Código copiado')}
+    catch{setMessage(`Código: ${campaign.inviteCode}`)}
+  }
   async function searchUsers(value:string) {
     setSearch(value)
     if(value.trim().length<2){setSearchResults([]);return}
@@ -948,7 +974,7 @@ function App() {
       setCharacterSheets(items=>items.map(item=>item.id===updated.id?updated:item))
       setSelectedCharacter(updated)
       setMessage('Ficha salva')
-      return {ok:true}
+      return {ok:true,updatedAt:updated.updatedAt}
     }catch(e){
       const status=(e as any)?.status
       if(status===409){
@@ -1012,7 +1038,7 @@ function App() {
         {message&&<div className="notice success">{message}</div>}{error&&<div className="notice error">{error}</div>}
         {view==='lobby'&&<>
           <header className="lobby-header"><div><p>Área do aventureiro</p><h1>Boas-vindas, {profile.displayName}</h1></div></header>
-          <div className="lobby-actions"><button onClick={()=>setCreateOpen(true)}>Nova campanha</button><button className="secondary" onClick={()=>setView('invites')}>Ver convites</button></div>
+          <div className="lobby-actions"><button onClick={()=>setCreateOpen(true)}>Nova campanha</button><button className="secondary" onClick={()=>setView('invites')}>Ver convites</button><form className="join-code-form" onSubmit={joinByCode}><input name="code" placeholder="Código de convite" aria-label="Código de convite" maxLength={16}/><button className="secondary" disabled={busy}>Entrar com código</button></form></div>
           <section><div className="section-heading"><div><p>Jogos</p><h2>Minhas campanhas</h2></div></div>
             {campaigns.length?<div className="campaign-grid">{campaigns.map(c=>(
               <article className="campaign-card" key={c.id} onClick={()=>openCampaign(c.id)}>
@@ -1041,7 +1067,15 @@ function App() {
           <section className="campaign-body">
             <div className="panel campaign-description"><h3>Sobre a campanha</h3><p>{campaign.description||'Nenhuma descrição adicionada.'}</p></div>
             <div className="panel">
-              <h3>Participantes</h3>
+              <div className="section-heading"><div><p>Mesa</p><h3>Participantes</h3></div>{campaign.role==='owner'&&<button onClick={()=>setInviteOpen(true)}>Convidar jogador</button>}</div>
+              {campaign.role==='owner'&&campaign.inviteCode&&<div className="invite-code-box">
+                <div><small>Código de convite</small><strong className="invite-code-value">{campaign.inviteCode}</strong></div>
+                <div className="invite-code-actions">
+                  <button type="button" className="secondary" onClick={copyInviteCode}>Copiar</button>
+                  <button type="button" className="secondary" onClick={regenerateInviteCode} disabled={busy}>Gerar novo</button>
+                </div>
+                <small className="invite-code-hint">Compartilhe este código: quem tiver ele entra pela opção “Entrar com código” no lobby.</small>
+              </div>}
               <div className="member-list">
                 {campaign.members?.map((m:any)=><div className="member" key={m.id}>
                   <span className="mini-avatar">{m.displayName.slice(0,1).toUpperCase()}</span>
