@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from 'react'
 import { clampZoom, fitCamera, screenToMap, zoomAt } from './camera'
 import type { CameraState } from './camera'
+import { supaApi } from '../lib/supaApi'
 
 export type MapData = {
   id: string
@@ -141,8 +142,8 @@ export function CanvasMap({
   useEffect(() => {
     let cancelled = false
     cameraLoadedRef.current = false
-    fetch(`/api/campaigns/${map.campaignId}/maps/${map.id}/camera`)
-      .then(response => response.ok ? response.json() : null)
+    supaApi(`/campaigns/${map.campaignId}/maps/${map.id}/camera`)
+      .catch(() => null)
       .then(data => {
         if (cancelled || !data) return
         if (!data.hasSaved) {

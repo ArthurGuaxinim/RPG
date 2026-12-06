@@ -14,6 +14,9 @@
 
 # ---- Ambiente / segredos ----
 .env
+**/.env
+**/.env.local
+**/*.local
 
 # ---- Runtime Node embutido (CriadorDeMapas) ----
 CriadorDeMapas/tools/node/

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr'
-import type { HubConnection } from '@microsoft/signalr'
+import { createCampaignChannel } from './lib/realtime'
+import type { CampaignChannel } from './lib/realtime'
+import { supaApi, uploadMapImage as uploadMapImageApi, uploadTokenAsset as uploadTokenAssetApi } from './lib/supaApi'
 import { CanvasMap } from './canvas/CanvasMap'
 import type { MapData, MapTokenData } from './canvas/CanvasMap'
 import type { MapLightData, MapWallData, MapFogAreaData } from './canvas/CanvasMap'
@@ -49,17 +50,10 @@ function mergeServerManagedHp(character:CharacterSheet,snapshot:ServerManagedHp)
   }
 }
 
+// Roteia para o Supabase (substitui o antigo fetch('/api'+path) do backend .NET).
+// supaApi devolve as mesmas formas de DTO e lança Error com {status,data} em falha.
 async function api(path:string, method='GET', body?:unknown) {
-  const response=await fetch(`/api${path}`,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined})
-  const data=await response.json().catch(()=>({}))
-  if(!response.ok){
-    const error=Object.assign(new Error(data.message||'Não foi possível concluir a ação.'),{
-      status:response.status,
-      data,
-    })
-    throw error
-  }
-  return data
+  return supaApi(path, method, body)
 }
 
 function Field({label,...props}:React.InputHTMLAttributes<HTMLInputElement>&{label:string}) {
@@ -205,7 +199,8 @@ function App() {
   const [inviteOpen,setInviteOpen]=useState(false)
   const [search,setSearch]=useState('')
   const [searchResults,setSearchResults]=useState<Friend[]>([])
-  const [hub,setHub]=useState<HubConnection|null>(null)
+  const [hub,setHub]=useState<CampaignChannel|null>(null)
+  const profileCacheRef=useRef(new Map<string,{displayName:string;username:string;avatarUrl:string|null}>())
   const [connectionStatus,setConnectionStatus]=useState<'disconnected'|'connecting'|'connected'|'reconnecting'>('disconnected')
   const [presence,setPresence]=useState<any[]>([])
   const [chatMessages,setChatMessages]=useState<any[]>([])
@@ -517,11 +512,7 @@ function App() {
       if(!file)return
       setBusy(true);setError('')
       try{
-        const form=new FormData()
-        form.append('file',file)
-        const response=await fetch(`/api/campaigns/${campaign.id}/maps/${activeMap.id}/image`,{method:'POST',body:form})
-        const data=await response.json().catch(()=>({}))
-        if(!response.ok)throw new Error(data.message||'Erro no upload')
+        const data=await uploadMapImageApi(campaign.id,activeMap.id,file)
         setActiveMap(data)
         setMaps(items=>items.map(item=>item.id===data.id?data:item))
         setMessage('Imagem do mapa importada')
@@ -537,14 +528,10 @@ function App() {
       if(!file)return
       setBusy(true);setError('')
       try{
-        const form=new FormData()
-        form.append('file',file)
-        const response=await fetch(`/api/campaigns/${campaign.id}/maps/import-atlas`,{method:'POST',body:form})
-        const data=await response.json().catch(()=>({}))
-        if(!response.ok)throw new Error(data.message||'Erro ao importar pacote ATLAS')
-        setMaps(items=>[data.map,...items])
-        setActiveMap(data.map)
-        setMessage(`Mapa ATLAS importado. ${data.import.warning}`)
+        // TODO: a importação de pacotes .atlas-map.zip (descompactar + validar manifesto)
+        // ainda não foi portada para o Supabase. Crie o mapa e importe a imagem (PNG/JPG).
+        void file
+        throw new Error('A importação de pacotes ATLAS ainda não está disponível. Crie um mapa e use "Importar imagem".')
       }catch(e){setError(e instanceof Error?e.message:'Erro ao importar pacote ATLAS')}
       finally{setBusy(false)}
     }
@@ -563,16 +550,26 @@ function App() {
     }
 
   async function connectToCampaign(id:string) {
-    if(hub?.state===HubConnectionState.Connected){
+    if(hub?.state==='connected'){
       await hub.invoke('LeaveCampaign',campaign?.id||id).catch(()=>{})
       await hub.stop()
     }
     setConnectionStatus('connecting')
-    const connection= new HubConnectionBuilder()
-      .withUrl('/hubs/campaign')
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build()
+    const resolveProfile=async(uid:string)=>{
+      const member=(campaign?.members||[]).find((x:any)=>x.id===uid)
+      if(member)return {displayName:member.displayName,username:member.username,avatarUrl:member.avatarUrl??null}
+      const cached=profileCacheRef.current.get(uid)
+      if(cached)return cached
+      const {data}=await supabase.from('profiles').select('username,display_name,avatar_url').eq('id',uid).maybeSingle()
+      const resolved={displayName:data?.display_name||'',username:data?.username||'',avatarUrl:data?.avatar_url??null}
+      profileCacheRef.current.set(uid,resolved)
+      return resolved
+    }
+    const connection=createCampaignChannel({
+      campaignId:id,
+      me:{userId:profile?.id||'',displayName:profile?.displayName||'',username:profile?.username||'',avatarUrl:profile?.avatarUrl??null,role:campaign?.role||'player'},
+      resolveProfile,
+    })
     connection.onreconnecting(()=>setConnectionStatus('reconnecting'))
     connection.onreconnected(async()=>{setConnectionStatus('connected');await connection.invoke('JoinCampaign',id)})
     connection.onclose(()=>setConnectionStatus('disconnected'))
@@ -704,11 +701,7 @@ function App() {
     if(!file)return
     setBusy(true);setError('')
     try{
-      const body=new FormData()
-      body.append('file',file)
-      const response=await fetch(`/api/campaigns/${campaign.id}/token-assets`,{method:'POST',body})
-      const data=await response.json().catch(()=>({}))
-      if(!response.ok)throw new Error(data.message||'Erro ao importar imagem do token')
+      const data=await uploadTokenAssetApi(campaign.id,file)
       setTokenAssets(items=>items.some(asset=>asset.id===data.id)?items:[data,...items])
       form.reset()
       setMessage('Imagem adicionada à biblioteca da campanha')
