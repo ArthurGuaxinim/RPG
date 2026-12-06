@@ -9,6 +9,8 @@ import type { MapLightData, MapWallData, MapFogAreaData } from './canvas/CanvasM
 import type { CameraState } from './canvas/camera'
 import { CharacterSheetModal, createDefaultSheetData } from './CharacterSheetModal'
 import type { CharacterRollDetails, CharacterSheetData, ServerManagedHp } from './CharacterSheetModal'
+import { supabase } from './lib/supabase'
+import * as authApi from './lib/authApi'
 import './App.css'
 
 type View = 'login' | 'register' | 'forgot' | 'reset' | 'lobby' | 'campaign' | 'table' | 'friends' | 'invites' | 'notifications' | 'profile'
@@ -198,7 +200,7 @@ function App() {
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
-  const [resetToken,setResetToken]=useState('')
+  // (recuperação de senha agora é via link de e-mail do Supabase; sem token manual)
   const [createOpen,setCreateOpen]=useState(false)
   const [inviteOpen,setInviteOpen]=useState(false)
   const [search,setSearch]=useState('')
@@ -285,7 +287,15 @@ function App() {
     catch(e){setError(e instanceof Error?e.message:'Erro ao carregar amigos')}
   }
   useEffect(()=>{
-    api('/profile').then(p=>{setProfile(p);setView('lobby');refreshLobby();refreshSocial()}).catch(()=>setView('login')).finally(()=>setLoading(false))
+    authApi.loadProfile()
+      .then(p=>{if(p){setProfile(p as Profile);setView('lobby');refreshLobby();refreshSocial()}else setView('login')})
+      .catch(()=>setView('login'))
+      .finally(()=>setLoading(false))
+    const {data:sub}=supabase.auth.onAuthStateChange((event)=>{
+      if(event==='PASSWORD_RECOVERY')setView('reset')
+      if(event==='SIGNED_OUT'){setProfile(null);setCampaigns([]);setView('login')}
+    })
+    return ()=>sub.subscription.unsubscribe()
   },[])
 
   useEffect(()=>{
@@ -308,48 +318,66 @@ function App() {
     })()
   },[])
 
-  async function submit(path:string,body:unknown) {
+  // Envolve uma ação de auth do Supabase com os estados de busy/erro/mensagem.
+  async function runAuth(action:()=>Promise<void>) {
     setBusy(true);setError('');setMessage('')
-    try{return await api(path,'POST',body)}
-    catch(e){setError(e instanceof Error?e.message:'Erro inesperado');return null}
+    try{await action()}
+    catch(e){setError(e instanceof Error?e.message:'Erro inesperado')}
     finally{setBusy(false)}
   }
   function handleLoginEvent(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form=new FormData(event.currentTarget)
-    submit('/auth/login',{identifier:form.get('identifier'),password:form.get('password')}).then(data=>{
-      if(data){setProfile(data);setView('lobby');refreshLobby();refreshSocial();setMessage('Login realizado')}
+    void runAuth(async()=>{
+      await authApi.signIn(String(form.get('identifier')||''),String(form.get('password')||''))
+      const p=await authApi.loadProfile()
+      if(p){setProfile(p as Profile);setView('lobby');refreshLobby();refreshSocial();setMessage('Login realizado')}
     })
   }
   function handleRegister(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form=new FormData(event.currentTarget)
-    submit('/auth/register',{username:form.get('username'),displayName:form.get('displayName'),email:form.get('email'),password:form.get('password'),confirmPassword:form.get('confirmPassword')}).then(data=>{
-      if(data){setProfile(data);setView('lobby');refreshLobby();refreshSocial();setMessage('Conta criada')}
+    void runAuth(async()=>{
+      const {needsConfirmation}=await authApi.register({
+        username:String(form.get('username')||''),
+        displayName:String(form.get('displayName')||''),
+        email:String(form.get('email')||''),
+        password:String(form.get('password')||''),
+        confirmPassword:String(form.get('confirmPassword')||''),
+      })
+      if(needsConfirmation){setView('login');setMessage('Conta criada! Confirme o e-mail para entrar.');return}
+      const p=await authApi.loadProfile()
+      if(p){setProfile(p as Profile);setView('lobby');refreshLobby();refreshSocial();setMessage('Conta criada')}
     })
   }
   function handleForgot(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();const form=new FormData(event.currentTarget)
-    submit('/auth/forgot-password',{email:form.get('email')}).then(data=>{if(data){setMessage(data.message);if(data.developmentToken)setResetToken(data.developmentToken)}})
+    void runAuth(async()=>{
+      await authApi.requestPasswordReset(String(form.get('email')||''))
+      setMessage('Se o e-mail existir, enviamos um link de recuperação.')
+    })
   }
   function handleReset(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();const form=new FormData(event.currentTarget)
-    submit('/auth/reset-password',{token:form.get('token'),password:form.get('password'),confirmPassword:form.get('confirmPassword')}).then(data=>{if(data){setView('login');setMessage(data.message)}})
+    void runAuth(async()=>{
+      await authApi.applyNewPassword(String(form.get('password')||''),String(form.get('confirmPassword')||''))
+      setView('login');setMessage('Senha redefinida. Entre com a nova senha.')
+    })
   }
   async function logout() {
     setBusy(true)
-    try{await api('/auth/logout','POST');setProfile(null);setCampaigns([]);setView('login');setMessage('Você saiu da conta')}
+    try{await authApi.signOut();setProfile(null);setCampaigns([]);setView('login');setMessage('Você saiu da conta')}
     catch(e){setError(e instanceof Error?e.message:'Erro ao sair')}
     finally{setBusy(false)}
   }
   async function saveProfile(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();const form=new FormData(event.currentTarget);setBusy(true);setError('');setMessage('')
-    try{const data=await api('/profile','PUT',{displayName:form.get('displayName'),avatarUrl:form.get('avatarUrl')||null,theme:form.get('theme'),language:form.get('language'),notificationsEnabled:form.get('notifications')==='on'});setProfile(data);document.documentElement.dataset.theme=String(form.get('theme'));setMessage('Perfil salvo')}
+    try{const data=await authApi.saveProfile({displayName:String(form.get('displayName')||''),avatarUrl:String(form.get('avatarUrl')||'')||null,theme:String(form.get('theme')||'dark'),language:String(form.get('language')||'pt-BR'),notificationsEnabled:form.get('notifications')==='on'});setProfile(data as Profile);document.documentElement.dataset.theme=String(form.get('theme'));setMessage('Perfil salvo')}
     catch(e){setError(e instanceof Error?e.message:'Erro ao salvar')}finally{setBusy(false)}
   }
   async function changePassword(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();const form=new FormData(event.currentTarget);setBusy(true);setError('');setMessage('')
-    try{const data=await api('/profile/password','PUT',{currentPassword:form.get('currentPassword'),newPassword:form.get('newPassword'),confirmNewPassword:form.get('confirmNewPassword')});setMessage(data.message);event.currentTarget.reset()}
+    try{await authApi.changePassword(profile?.email||'',String(form.get('currentPassword')||''),String(form.get('newPassword')||''),String(form.get('confirmNewPassword')||''));setMessage('Senha alterada com sucesso');event.currentTarget.reset()}
     catch(e){setError(e instanceof Error?e.message:'Erro ao alterar senha')}finally{setBusy(false)}
   }
   async function saveCampaign(event:FormEvent<HTMLFormElement>) {
@@ -967,10 +995,10 @@ function App() {
       <section className="brand"><div className="sigil">C</div><div><strong>COTV RPG</strong><span>Plataforma de mesa</span></div></section>
       <section className="auth-card">
         {message&&<div className="notice success">{message}</div>}{error&&<div className="notice error">{error}</div>}
-        {view==='login'&&<form onSubmit={handleLoginEvent}><header><p>Bem-vindo de volta</p><h1>Entre na plataforma</h1></header><Field label="E-mail ou nome de usuário" name="identifier" required/><Field label="Senha" name="password" type="password" required/><button disabled={busy}>{busy?'Entrando...':'Entrar'}</button><nav><button type="button" className="link" onClick={()=>setView('forgot')}>Esqueci minha senha</button><button type="button" className="link" onClick={()=>setView('register')}>Criar conta</button></nav></form>}
+        {view==='login'&&<form onSubmit={handleLoginEvent}><header><p>Bem-vindo de volta</p><h1>Entre na plataforma</h1></header><Field label="E-mail" name="identifier" type="email" required/><Field label="Senha" name="password" type="password" required/><button disabled={busy}>{busy?'Entrando...':'Entrar'}</button><nav><button type="button" className="link" onClick={()=>setView('forgot')}>Esqueci minha senha</button><button type="button" className="link" onClick={()=>setView('register')}>Criar conta</button></nav></form>}
         {view==='register'&&<form onSubmit={handleRegister}><header><p>Nova conta</p><h1>Crie seu aventureiro</h1></header><div className="grid auth-grid"><Field label="Nome de usuário" name="username" required/><Field label="Nome de exibição" name="displayName" required/><Field label="E-mail" name="email" type="email" required/><Field label="Senha" name="password" type="password" required/><Field label="Confirmar senha" name="confirmPassword" type="password" required/></div><button disabled={busy}>{busy?'Criando...':'Criar conta'}</button><nav><button type="button" className="link" onClick={()=>setView('login')}>Já tenho uma conta</button></nav></form>}
-        {view==='forgot'&&<form onSubmit={handleForgot}><header><p>Recuperação</p><h1>Encontre sua conta</h1></header><Field label="E-mail" name="email" type="email" required/><button disabled={busy}>{busy?'Solicitando...':'Solicitar recuperação'}</button>{resetToken&&<label className="dev-token">Token de desenvolvimento<input value={resetToken} readOnly/></label>}<nav><button type="button" className="link" onClick={()=>setView('reset')}>Redefinir com token</button><button type="button" className="link" onClick={()=>setView('login')}>Voltar</button></nav></form>}
-        {view==='reset'&&<form onSubmit={handleReset}><header><p>Nova senha</p><h1>Recupere o acesso</h1></header><Field label="Token" name="token" defaultValue={resetToken} required/><Field label="Nova senha" name="password" type="password" required/><Field label="Confirmar nova senha" name="confirmPassword" type="password" required/><button disabled={busy}>{busy?'Redefinindo...':'Redefinir senha'}</button></form>}
+        {view==='forgot'&&<form onSubmit={handleForgot}><header><p>Recuperação</p><h1>Encontre sua conta</h1></header><Field label="E-mail" name="email" type="email" required/><button disabled={busy}>{busy?'Solicitando...':'Solicitar recuperação'}</button><nav><button type="button" className="link" onClick={()=>setView('login')}>Voltar</button></nav></form>}
+        {view==='reset'&&<form onSubmit={handleReset}><header><p>Nova senha</p><h1>Recupere o acesso</h1></header><Field label="Nova senha" name="password" type="password" required/><Field label="Confirmar nova senha" name="confirmPassword" type="password" required/><button disabled={busy}>{busy?'Redefinindo...':'Redefinir senha'}</button></form>}
       </section>
     </main>
   )

@@ -1,0 +1,4 @@
+# Supabase CLI (artefatos locais)
+.branches
+.temp
+.env
