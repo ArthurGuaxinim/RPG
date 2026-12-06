@@ -1,0 +1,109 @@
+{
+  "formatVersion": 2,
+  "id": "fixture-renderer-basic-v1",
+  "name": "Fixture de equivalência do renderizador",
+  "updatedAt": "2026-10-20T00:00:00.000Z",
+  "width": 420,
+  "height": 260,
+  "background": { "color": "#263544", "texture": null },
+  "grid": {
+    "visible": false,
+    "size": 40,
+    "shape": "square",
+    "snap": false,
+    "align": false,
+    "selectionMode": "intersect",
+    "color": "#c4cbd0",
+    "opacity": 0.18,
+    "distance": 5
+  },
+  "lighting": {
+    "enabled": false,
+    "ambient": 0.32,
+    "opacity": 0.82,
+    "dayNight": {
+      "enabled": false,
+      "period": "day",
+      "intensity": 0.45,
+      "nightIntensity": 0.45,
+      "transition": 0,
+      "color": "#fff4d6",
+      "colorOverride": false,
+      "angle": 135,
+      "softness": 18,
+      "shadowLength": 500
+    }
+  },
+  "layers": [
+    { "id": "fixture-background", "name": "Plano de fundo", "type": "background", "order": 0, "visible": true, "locked": false, "opacity": 1 },
+    { "id": "fixture-drawing", "name": "Desenho livre", "type": "drawing", "order": 1, "visible": true, "locked": false, "opacity": 0.85 },
+    { "id": "fixture-text", "name": "Texto", "type": "text", "order": 2, "visible": true, "locked": false, "opacity": 1 },
+    { "id": "fixture-assets", "name": "Imagens e tokens", "type": "assets", "order": 3, "visible": true, "locked": false, "opacity": 0.9 },
+    { "id": "fixture-occlusion", "name": "Paredes e oclusão", "type": "occlusion", "order": 4, "visible": true, "locked": false, "opacity": 0.7 },
+    { "id": "fixture-lighting", "name": "Iluminação dinâmica", "type": "lighting", "order": 5, "visible": true, "locked": false, "opacity": 1 }
+  ],
+  "objects": [
+    {
+      "id": "fixture-polygon",
+      "type": "polygon",
+      "layerId": "fixture-drawing",
+      "x": 35,
+      "y": 45,
+      "w": 140,
+      "h": 95,
+      "rotation": 0,
+      "opacity": 0.9,
+      "locked": false,
+      "color": "#c58b54",
+      "points": [
+        { "x": 0.08, "y": 0.12 },
+        { "x": 0.85, "y": 0.04 },
+        { "x": 0.96, "y": 0.72 },
+        { "x": 0.48, "y": 0.96 },
+        { "x": 0.02, "y": 0.68 }
+      ],
+      "outline": true,
+      "outlineColor": "#f0d3ae",
+      "strokeWidth": 3
+    },
+    {
+      "id": "fixture-stroke",
+      "type": "draw",
+      "layerId": "fixture-drawing",
+      "x": 195,
+      "y": 170,
+      "w": 130,
+      "h": 32,
+      "rotation": -8,
+      "opacity": 0.8,
+      "locked": false,
+      "color": "#8da76c",
+      "strokeWidth": 10,
+      "points": [
+        { "x": 0.02, "y": 0.7 },
+        { "x": 0.48, "y": 0.12 },
+        { "x": 0.96, "y": 0.82 }
+      ]
+    },
+    {
+      "id": "fixture-wall",
+      "type": "wall",
+      "layerId": "fixture-occlusion",
+      "x": 250,
+      "y": 35,
+      "w": 100,
+      "h": 4,
+      "rotation": 0,
+      "opacity": 1,
+      "locked": false,
+      "color": "#b7c1c9",
+      "thickness": 7,
+      "points": [
+        { "x": 0, "y": 0.5 },
+        { "x": 1, "y": 0.5 }
+      ],
+      "blocksLight": true
+    }
+  ],
+  "assets": []
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equivalência dos renderizadores — Atlas</title>
+  <link rel="stylesheet" href="/renderer-tests.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FERRAMENTA DE DESENVOLVIMENTO</p>
+      <h1>Comparação de renderizadores</h1>
+      <p>A mesma fixture e a mesma câmera são entregues ao Canvas 2D e ao PixiJS/WebGL 2. O piloto cobre texturas importadas em polígonos; as estatísticas não implicam equivalência de recursos ainda não migrados.</p>
+      <div class="controls">
+        <button id="zoom-in" type="button">Aumentar zoom</button>
+        <button id="zoom-out" type="button">Diminuir zoom</button>
+        <button id="pan-left" type="button">Pan ←</button>
+        <button id="pan-right" type="button">Pan →</button>
+        <button id="reset-camera" type="button">Reiniciar câmera</button>
+        <button id="hex-grid" type="button">Demonstrar grade hexagonal</button>
+        <button id="square-grid" type="button">Grade quadrada</button>
+        <button id="hide-grid" type="button">Ocultar grade</button>
+        <button id="run-benchmark" type="button">Benchmark de cenários</button>
+      </div>
+      <p id="status" role="status">Carregando Canvas 2D e PixiJS local…</p>
+      <p>A demonstração de grade usa um mapa lógico de 1.800 × 1.200 px e células de 48 px. Ajuste zoom e pan para inspecionar a continuidade em escalas diferentes.</p>
+    </header>
+    <section class="renderers">
+      <article>
+        <h2>Canvas 2D — referência</h2>
+        <canvas id="reference-canvas" width="640" height="400"></canvas>
+      </article>
+      <article>
+        <h2>PixiJS — piloto híbrido WebGL 2</h2>
+        <div id="pixi-surface" class="pixi-surface">
+          <canvas id="interaction-canvas" aria-hidden="true"></canvas>
+        </div>
+      </article>
+    </section>
+    <section class="report">
+      <h2>Diferença visual e estado funcional</h2>
+      <pre id="results">Aguardando os renderizadores…</pre>
+      <p>O benchmark mede seis cenários repetíveis, incluindo sprites e texturas múltiplas, e submete quadros síncronos; não mede conclusão da GPU nem FPS físico. Iluminação tem apenas baseline Canvas 2D enquanto não for migrada.</p>
+    </section>
+  </main>
+  <script type="module" src="/src/renderer-equivalence.js"></script>
+</body>
+</html>

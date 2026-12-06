@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "terrain-grain",
+      "name": "Grão de terreno",
+      "description": "Grão periódico multiescala com detalhes finos para variar superfícies de solo.",
+      "category": "terrain",
+      "path": "terrain\\grain.png",
+      "width": 512,
+      "height": 512,
+      "format": "image/png",
+      "channels": "rgba",
+      "repeatable": true,
+      "parameters": { "scale": 0.75, "rotation": 0, "intensity": 0.28, "offsetX": 0, "offsetY": 0 },
+      "compatibleTools": ["terrain", "road"]
+    },
+    {
+      "id": "water-ripple",
+      "name": "Ondulação d'água",
+      "description": "Ondulações anisotrópicas periódicas com distorção orgânica e detalhe fino.",
+      "category": "water",
+      "path": "water\\ripple.png",
+      "width": 512,
+      "height": 512,
+      "format": "image/png",
+      "channels": "rgba",
+      "repeatable": true,
+      "parameters": { "scale": 0.9, "rotation": 0, "intensity": 0.22, "offsetX": 0, "offsetY": 0 },
+      "compatibleTools": ["river"]
+    },
+    {
+      "id": "transition-erosion",
+      "name": "Erosão",
+      "description": "Campo celular periódico combinado com detalhe multiescala para erosão.",
+      "category": "transitions",
+      "path": "transitions\\erosion.png",
+      "width": 512,
+      "height": 512,
+      "format": "image/png",
+      "channels": "rgba",
+      "repeatable": true,
+      "parameters": { "scale": 1.1, "rotation": 0, "intensity": 0.35, "offsetX": 0, "offsetY": 0 },
+      "compatibleTools": ["terrain", "river", "road"]
+    },
+    {
+      "id": "general-cloud",
+      "name": "Nuvem suave",
+      "description": "Ruído periódico fractal de baixa frequência com detalhe intermediário para transições.",
+      "category": "general",
+      "path": "general\\cloud.png",
+      "width": 512,
+      "height": 512,
+      "format": "image/png",
+      "channels": "rgba",
+      "repeatable": true,
+      "parameters": { "scale": 1.5, "rotation": 0, "intensity": 0.2, "offsetX": 0, "offsetY": 0 },
+      "compatibleTools": ["terrain", "river", "road"]
+    }
+  ]
+}

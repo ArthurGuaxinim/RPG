@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark do Renderer ATLAS</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Benchmark do Renderer ATLAS</h1>
+  <p>Este benchmark mede submissão síncrona de <code>renderMap</code> e dos quadros rasterizados de pan; não mede FPS nem conclusão da GPU.</p>
+  <pre id="results">Executando cenários...</pre>
+  <script type="module" src="./src/renderer-benchmark.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "criadordemapas",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Aplicação web gratuita, executada no próprio computador, sem cadastro, contas, serviços pagos ou envio de mapas para servidores. A edição usa módulos nativos do navegador, Canvas 2D e um servidor estático local em PowerShell. Projetos e a biblioteca de imagens ficam no IndexedDB do navegador.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test:e2e:floor": "node tools/scripts/floor-e2e-runner.js",
+    "test:e2e:floor:edge": "node tools/scripts/floor-e2e-runner.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

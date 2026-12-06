@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark de exportação — Atlas</title>
+  <link rel="stylesheet" href="/renderer-tests.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FERRAMENTA DE DESENVOLVIMENTO</p>
+      <h1>Mapas grandes e exportação PNG</h1>
+      <p>Validação progressiva da exportação PNG por mosaicos, com cenários reproduzíveis e verificações de continuidade visual.</p>
+      <div class="controls">
+        <button id="run-export" type="button">Estresse progressivo PNG</button>
+      </div>
+      <p id="status" role="status">Pronto para executar medições locais.</p>
+    </header>
+    <section class="report">
+      <h2>Relatório</h2>
+      <pre id="results">Execute um benchmark para registrar os resultados.</pre>
+    </section>
+  </main>
+  <script type="module" src="/src/renderer-stage5-benchmark.js"></script>
+</body>
+</html>

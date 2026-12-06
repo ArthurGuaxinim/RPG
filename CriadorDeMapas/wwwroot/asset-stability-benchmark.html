@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas — estabilidade de assets</title>
+  <style>
+    body{margin:24px;background:#11151b;color:#e5e8ea;font:14px "Segoe UI",sans-serif}
+    main{max-width:1100px;margin:auto}button{padding:10px 16px;background:#d6a772;border:0;border-radius:5px;color:#201b15;font-weight:600}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#181d24;border:1px solid #303941;border-radius:6px;line-height:1.5}
+    progress{width:100%;margin:14px 0}small{color:#aab2b5}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Diagnóstico reproduzível de memória de assets</h1>
+    <p>Gera fixtures locais determinísticas, importa uma por vez, insere/remove no mapa, compara iluminação e bloqueadores, testa histórico, troca de projeto e exporta PNG. Não força coleta de lixo nem tenta esgotar a memória.</p>
+    <button id="run">Executar matriz controlada</button>
+    <progress id="progress" max="1" value="0"></progress>
+    <small id="status">Nenhum teste executado.</small>
+    <pre id="results">Medições aparecerão aqui. Heap JavaScript é separado de estimativas de pixels, canvas e payloads codificados.</pre>
+  </main>
+  <script type="module" src="./src/asset-stability-benchmark.js"></script>
+</body>
+</html>

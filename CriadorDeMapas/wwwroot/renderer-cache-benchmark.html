@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark de tiles do viewport — Atlas</title>
+  <link rel="stylesheet" href="/renderer-tests.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FERRAMENTA DE DESENVOLVIMENTO</p>
+      <h1>Benchmark do cache regional</h1>
+      <p>Compara o Canvas 2D direto com tiles LRU de 128, 256 e 512 px em cenas determinísticas. As medidas são submissões síncronas do Canvas e não afirmam conclusão de trabalho da GPU.</p>
+      <div class="controls">
+        <button id="run-benchmark" type="button">Executar A/B</button>
+      </div>
+      <p id="status" role="status">Pronto para executar a medição local.</p>
+    </header>
+    <section class="report">
+      <h2>Relatório</h2>
+      <pre id="results">Execute o benchmark para registrar as amostras.</pre>
+    </section>
+  </main>
+  <script type="module" src="/src/renderer-cache-benchmark.js"></script>
+</body>
+</html>

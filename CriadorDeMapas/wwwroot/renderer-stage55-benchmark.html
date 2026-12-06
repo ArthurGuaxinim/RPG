@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark de edição — Atlas Etapa 5.5</title>
+  <link rel="stylesheet" href="/renderer-tests.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FERRAMENTA DE DESENVOLVIMENTO</p>
+      <h1>Assets, iluminação e bloqueadores</h1>
+      <p>Perfis determinísticos medem renderização Canvas durante pan simulado. Os tempos representam submissão síncrona, não conclusão da GPU.</p>
+      <button id="run-benchmark" type="button">Executar matriz de edição</button>
+      <p id="status" role="status">Pronto para executar medições locais.</p>
+    </header>
+    <section class="report">
+      <h2>Relatório</h2>
+      <pre id="results">Execute a matriz para registrar os resultados.</pre>
+    </section>
+  </main>
+  <script type="module" src="/src/renderer-stage55-benchmark.js"></script>
+</body>
+</html>

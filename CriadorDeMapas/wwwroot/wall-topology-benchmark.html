@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark topológico de paredes — Atlas</title>
+  <link rel="stylesheet" href="/renderer-tests.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FERRAMENTA DE DESENVOLVIMENTO</p>
+      <h1>Topologia, paredes e oclusão incremental</h1>
+      <p>Fixtures determinísticas medem conexões, atualização de bloqueadores e renderização Canvas 2D. Os tempos são submissões síncronas no navegador local; não representam conclusão da GPU nem latência física.</p>
+      <button id="run-benchmark" type="button">Executar matriz de paredes</button>
+      <p id="status" role="status">Pronto para executar medições locais.</p>
+    </header>
+    <section class="report">
+      <h2>Relatório</h2>
+      <pre id="results">Execute a matriz para registrar os resultados.</pre>
+    </section>
+  </main>
+  <script type="module" src="/src/wall-topology-benchmark.js"></script>
+</body>
+</html>

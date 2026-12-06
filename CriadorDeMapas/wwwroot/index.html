@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11151b">
+  <meta name="description" content="Editor gratuito e local de mapas para RPG de mesa.">
+  <title>Atlas — Editor de mapas RPG</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/renderer-poc.css">
+</head>
+<body>
+  <main id="project-home" class="project-home">
+    <section class="home-heading">
+      <a class="brand" href="/" aria-label="Atlas, início"><span class="brand-mark">A</span><span>atlas<small> RPG MAP STUDIO</small></span></a>
+      <div><span class="eyebrow">SEUS PROJETOS LOCAIS</span><h1>Mapas de RPG, no seu dispositivo.</h1><p>Crie, organize e continue seus mapas sem precisar de uma conta ou conexão.</p></div>
+    </section>
+    <section class="home-create panel-section">
+      <div class="section-heading"><div><span class="eyebrow">NOVO PROJETO</span><h2>Criar mapa</h2></div></div>
+      <form id="create-map-form" class="create-map-form">
+        <label>Nome <input id="create-map-name" maxlength="80" value="Mapa sem título"></label>
+        <label>Largura <input id="create-map-width" type="number" min="100" max="100000" step="100" value="1400"> px</label>
+        <label>Altura <input id="create-map-height" type="number" min="100" max="100000" step="100" value="1000"> px</label>
+        <button class="button primary" type="submit">Criar e editar</button>
+      </form>
+      <div class="home-secondary-actions">
+        <button id="home-import-button" class="button quiet" type="button">Importar projeto</button>
+        <input id="home-project-file" type="file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+    <section class="home-projects panel-section">
+      <div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Mapas neste dispositivo</h2></div><button id="refresh-home-projects" class="button quiet" type="button">Atualizar</button></div>
+      <div class="home-project-controls">
+        <input id="home-project-search" type="search" placeholder="Buscar mapas pelo nome" aria-label="Buscar mapas">
+        <select id="home-project-sort" aria-label="Ordenar mapas"><option value="updated-desc">Mais recentes</option><option value="updated-asc">Mais antigos</option><option value="name-asc">Nome A–Z</option><option value="name-desc">Nome Z–A</option></select>
+      </div>
+      <button id="resume-last-project" class="button quiet hidden" type="button">Retomar último mapa</button>
+      <p id="home-project-status" class="panel-note" role="status" aria-live="polite">Carregando projetos…</p>
+      <div id="home-project-list" class="home-project-list"></div>
+    </section>
+  </main>
+  <div id="editor-shell" hidden>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Atlas, início"><span class="brand-mark">A</span><span>atlas<small> RPG MAP STUDIO</small></span></a>
+    <div class="project-control"><label for="project-name">PROJETO</label><input id="project-name" aria-label="Nome do projeto" value="Mapa sem título" maxlength="80"></div>
+    <div class="top-actions">
+      <button id="new-project" class="button quiet" title="Criar projeto novo">Novo</button>
+      <button id="return-home" class="button quiet" title="Voltar ao gerenciador de mapas">Meus mapas</button>
+      <select id="saved-projects" aria-label="Projetos salvos"><option value="">Projetos locais...</option></select>
+      <button id="open-project" class="button quiet">Abrir</button>
+      <button id="import-project" class="button quiet">Importar projeto</button>
+      <input id="project-file" type="file" accept="application/json,.json" hidden>
+      <button id="save-project" class="button quiet" title="Salvar projeto (Ctrl+S)">Salvar</button>
+      <span id="save-status" class="save-status"><span></span> Salvamento automático ativo</span>
+      <span class="separator"></span>
+      <button id="undo" class="icon-button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" data-testid="undo">↶</button>
+      <button id="redo" class="icon-button" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer" data-testid="redo">↷</button>
+      <button id="export-project" class="button quiet">Exportar projeto</button>
+      <button id="export-png" class="button primary">Exportar PNG</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <nav class="toolrail" aria-label="Ferramentas">
+      <div class="tool-group">
+        <span class="rail-caption">EDITOR</span>
+        <button class="tool active" data-tool="select" title="Selecionar (V)"><span>↖</span><small>Selecionar</small></button>
+        <button class="tool" data-tool="pan" title="Mover a câmera (H)"><span>✥</span><small>Câmera</small></button>
+        <button class="tool" data-tool="draw" title="Desenho livre (B)"><span>✎</span><small>Desenho</small></button>
+        <button class="tool" data-tool="road" title="Criar estrada cartográfica"><span>⌁</span><small>Estrada</small></button>
+        <button class="tool" data-tool="river" title="Criar rio cartográfico"><span>≈</span><small>Rio</small></button>
+        <button class="tool" data-tool="line" title="Linha (L)"><span>／</span><small>Linha</small></button>
+        <button class="tool" data-tool="polygon" title="Polígono (P), Enter finaliza"><span>⬠</span><small>Polígono</small></button>
+        <button class="tool" data-tool="text" title="Adicionar anotação de texto"><span>T</span><small>Texto</small></button>
+        <button class="tool" data-tool="stamp" title="Carimbo: repetir o asset selecionado"><span>▦</span><small>Carimbo</small></button>
+        <button class="tool" data-tool="terrain" title="Pincel de terreno (T)"><span>▦</span><small>Terreno</small></button>
+        <button class="tool" data-tool="erase" title="Apagar traços e terreno (E)"><span>⌫</span><small>Borracha</small></button>
+      </div>
+      <div class="tool-group">
+        <span class="rail-caption">CENÁRIO</span>
+        <button class="tool" data-tool="wall" title="Desenhar parede (W)"><span>━</span><small>Parede</small></button>
+        <button class="tool" data-tool="door" title="Desenhar porta; clique na abertura para abrir/fechar (D)"><span>⊏</span><small>Porta</small></button>
+        <button class="tool" data-tool="window" title="Desenhar janela (J)"><span>⊞</span><small>Janela</small></button>
+        <button class="tool" data-tool="light" title="Adicionar luz (I)"><span>☼</span><small>Luz</small></button>
+        <button class="tool" data-tool="lightRegion" title="Desenhar uma área de iluminação local"><span>◒</span><small>Área luz</small></button>
+      </div>
+      <div class="toolrail-bottom"><button id="demo-project" class="tool demo-tool" title="Carregar mapa de demonstração"><span>✧</span><small>Demonstração</small></button></div>
+    </nav>
+
+    <aside class="left-panel">
+      <section class="panel-section layer-section">
+        <div class="section-heading"><div><span class="eyebrow">ESTRUTURA</span><h2>Camadas</h2></div><button id="add-layer" class="small-icon" title="Adicionar camada" aria-label="Adicionar camada">＋</button></div>
+        <div class="floor-controls">
+          <label for="active-floor">Andar</label>
+          <select id="active-floor" aria-label="Andar ativo" data-testid="active-floor"></select>
+          <button id="add-floor" class="small-icon" type="button" title="Adicionar andar" aria-label="Adicionar andar">＋</button>
+        </div>
+        <div class="floor-action-controls" aria-label="Ações do andar">
+          <button id="rename-floor" class="small-icon" type="button" title="Renomear andar" aria-label="Renomear andar" data-testid="rename-floor">✎</button>
+          <button id="toggle-floor-visibility" class="small-icon" type="button" title="Ocultar andar" aria-label="Ocultar andar" data-testid="toggle-floor-visibility">◉</button>
+          <button id="move-floor-up" class="small-icon" type="button" title="Mover andar para cima" aria-label="Mover andar para cima" data-testid="move-floor-up">↑</button>
+          <button id="move-floor-down" class="small-icon" type="button" title="Mover andar para baixo" aria-label="Mover andar para baixo" data-testid="move-floor-down">↓</button>
+          <button id="duplicate-floor" class="small-icon" type="button" title="Duplicar andar" aria-label="Duplicar andar" data-testid="duplicate-floor">⧉</button>
+          <button id="delete-floor" class="small-icon danger" type="button" title="Excluir andar" aria-label="Excluir andar" data-testid="delete-floor">×</button>
+        </div>
+        <div id="layer-list" class="layer-list" aria-label="Lista de camadas"></div>
+        <div id="layer-adder" class="inline-adder hidden">
+          <select id="new-layer-type" aria-label="Tipo de camada">
+            <option value="drawing">Desenho livre</option><option value="text">Texto</option><option value="background">Plano de fundo</option>
+            <option value="assets">Imagens e tokens</option><option value="occlusion">Paredes e oclusão</option>
+            <option value="lighting">Iluminação dinâmica</option>
+          </select><button id="confirm-add-layer" class="small-icon" aria-label="Confirmar camada">✓</button>
+        </div>
+        <label class="layer-opacity-label">Opacidade <input id="layer-opacity" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <p class="panel-note">A lista vai da base (primeira) ao topo (última). Arraste ou use ↑/↓ para ordenar. Botão direito: renomear, duplicar ou excluir.</p>
+      </section>
+      <section id="paint-settings" class="panel-section paint-settings hidden">
+        <div class="section-heading"><div><span class="eyebrow">PINCEL DE TERRENO</span><h2>Pintura</h2></div><button id="paint-help-button" class="small-icon tool-help-button" type="button" aria-haspopup="dialog" aria-controls="tool-help-dialog" title="Ajuda sobre pintura de terreno" aria-label="Ajuda sobre pintura de terreno">?</button></div>
+        <div id="brush-presets" class="brush-presets" role="group" aria-label="Predefinições de pincel">
+          <button type="button" data-brush-preset="hard-round" title="Cobertura uniforme e borda definida"><span class="brush-swatch hard"></span><small>Redondo duro</small></button>
+          <button type="button" data-brush-preset="soft" title="Transição suave"><span class="brush-swatch soft"></span><small>Redondo suave</small></button>
+          <button type="button" data-brush-preset="organic" title="Contorno irregular determinístico"><span class="brush-swatch organic"></span><small>Orgânico</small></button>
+          <button type="button" data-brush-preset="rough-chalk" title="Marcas quebradas com grão"><span class="brush-swatch chalk"></span><small>Giz áspero</small></button>
+          <button type="button" data-brush-preset="granular" title="Pontos densos para superfícies rugosas"><span class="brush-swatch granular"></span><small>Granulado</small></button>
+          <button type="button" data-brush-preset="scattered" title="Marcas separadas ao longo do traço"><span class="brush-swatch scattered"></span><small>Disperso</small></button>
+          <button type="button" data-brush-preset="textured" title="Padrão escolhido com escala e rotação"><span class="brush-swatch textured"></span><small>Texturizado</small></button>
+          <button type="button" data-brush-preset="broken-edge" title="Borda sutilmente irregular"><span class="brush-swatch broken"></span><small>Borda quebrada</small></button>
+        </div>
+        <p id="brush-preset-description" class="panel-note"></p>
+        <div class="compact-fields">
+          <label>Cor do terreno <input id="paint-color" type="color" value="#62764e"></label>
+          <p class="panel-note">Escolher uma cor aplica tinta sólida às novas pinceladas; uma textura importada mantém as próprias cores. Use “Usar padrão procedural” para voltar aos padrões do pincel.</p>
+          <label class="hidden">Modo legado <select id="paint-mode"><option value="soft">Padrão suave</option><option value="organic">Bordas orgânicas</option></select></label>
+          <label>Tamanho <span><input id="paint-size" type="number" min="2" max="500" value="36"> px</span></label>
+          <label>Opacidade <input id="paint-opacity" type="range" min="0.05" max="1" step="0.05" value="1"></label>
+          <label>Suavidade <span><input id="paint-softness" type="number" min="0" max="100" value="4"> px</span></label>
+          <label>Irregularidade <input id="paint-roughness" type="range" min="0" max="1" step="0.05" value="0.4"></label>
+          <label>Operação <select id="paint-blend-mode"><option value="paint">Pintar</option><option value="blend">Mistura inteligente</option></select></label>
+          <div id="paint-blend-controls" class="compact-fields hidden">
+            <label>Largura da transição <span><input id="paint-blend-width" type="number" min="2" max="120" value="32"> px</span></label>
+            <label>Intensidade da mistura <input id="paint-blend-intensity" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+            <p class="panel-note">Pinte sobre a borda existente. A transição usa uma borda irregular reproduzível e mantém cada material em sua própria superfície.</p>
+          </div>
+          <label>Escala da textura <input id="paint-texture-scale" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+          <label>Rotação da textura <span><input id="paint-texture-rotation" type="number" min="-360" max="360" value="0">°</span></label>
+          <label>Deslocamento X <span><input id="paint-texture-offset-x" type="number" min="-100000" max="100000" value="0"> px</span></label>
+          <label>Deslocamento Y <span><input id="paint-texture-offset-y" type="number" min="-100000" max="100000" value="0"> px</span></label>
+          <label>Noise pattern <select id="paint-noise-pattern"><option value="">Sem pattern de ruído</option></select></label>
+          <label>Escala do ruído <input id="paint-noise-scale" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+          <label>Rotação do ruído <input id="paint-noise-rotation" type="range" min="-180" max="180" step="5" value="0"></label>
+          <label>Deslocamento X do ruído <input id="paint-noise-offset-x" type="range" min="-256" max="256" step="4" value="0"></label>
+          <label>Deslocamento Y do ruído <input id="paint-noise-offset-y" type="range" min="-256" max="256" step="4" value="0"></label>
+          <label>Intensidade do ruído <input id="paint-noise-intensity" type="range" min="0" max="1" step="0.05" value="0.25"></label>
+          <label>Cor do ruído <input id="paint-noise-color" type="color" value="#ffffff"></label>
+          <button id="open-noise-library-paint" class="button quiet full" type="button">Visualizar noise patterns</button>
+          <label class="dialog-check"><input id="paint-erase" type="checkbox"> Apagar pintura (sem afetar objetos)</label>
+          <button id="clear-paint-texture" class="button quiet full">Usar padrão procedural</button>
+        </div>
+      </section>
+      <section id="path-settings" class="panel-section hidden">
+        <div class="section-heading"><div><span class="eyebrow">CARTOGRAFIA</span><h2>Caminho</h2></div></div>
+        <div class="compact-fields">
+          <label>Modo <select id="path-creation-mode"><option value="bezier">Curva Bézier por pontos</option><option value="brush">Pincel livre</option></select></label>
+          <label>Largura <span><input id="path-width" type="number" min="2" max="1000" value="24"> px</span></label>
+          <label>Opacidade <input id="path-opacity" type="range" min="0.05" max="1" step="0.05" value="1"></label>
+          <label>Cor <input id="path-color" type="color" value="#9b7650"></label>
+          <label>Padrão <select id="path-texture"><option value="dirt">Terra</option><option value="sand">Areia</option><option value="stone">Pedra</option><option value="grass">Grama</option><option value="snow">Neve</option></select></label>
+          <label>Escala da textura <input id="path-texture-scale" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+          <label>Rotação da textura <span><input id="path-texture-rotation" type="number" min="-360" max="360" value="0">°</span></label>
+          <label>Borda <select id="path-edge-style"><option value="classic">Clássica</option><option value="soft">Suave</option><option value="outlined">Marcada</option><option value="blended">Integrada ao terreno</option><option value="worn">Desgastada</option></select></label>
+          <label>Intensidade da borda <input id="path-edge-intensity" type="range" min="0" max="1" step="0.05" value="1"></label>
+          <details>
+            <summary>Aparência da borda</summary>
+            <label>Extensão <input id="path-edge-width" type="range" min="0" max="2" step="0.05" value="1"></label>
+            <label>Opacidade <input id="path-edge-opacity" type="range" min="0" max="1" step="0.05" value="1"></label>
+            <label>Irregularidade <input id="path-edge-noise" type="range" min="0" max="1" step="0.05" value="0"></label>
+            <label>Suavidade <span><input id="path-edge-softness" type="number" min="0" max="100" value="0"> px</span></label>
+          </details>
+          <label>Noise pattern <select id="path-noise-pattern"><option value="">Sem pattern de ruído</option></select></label>
+          <label>Escala do ruído <input id="path-noise-scale" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+          <label>Rotação do ruído <input id="path-noise-rotation" type="range" min="-180" max="180" step="5" value="0"></label>
+          <label>Deslocamento X do ruído <input id="path-noise-offset-x" type="range" min="-256" max="256" step="4" value="0"></label>
+          <label>Deslocamento Y do ruído <input id="path-noise-offset-y" type="range" min="-256" max="256" step="4" value="0"></label>
+          <label>Intensidade do ruído <input id="path-noise-intensity" type="range" min="0" max="1" step="0.05" value="0.25"></label>
+          <label>Cor do ruído <input id="path-noise-color" type="color" value="#ffffff"></label>
+          <button id="open-noise-library-path" class="button quiet full" type="button">Visualizar noise patterns</button>
+          <button id="path-texture-asset" class="button quiet full" type="button">Escolher textura da biblioteca</button>
+          <p id="path-texture-asset-status" class="panel-note"></p>
+          <p id="path-mode-help" class="panel-note">Clique para inserir pontos; Enter ou clique duplo conclui; Escape cancela.</p>
+        </div>
+      </section>
+      <section id="assets-section" class="panel-section assets-section hidden">
+        <div class="section-heading"><div><span id="asset-library-eyebrow" class="eyebrow">BIBLIOTECA LOCAL</span><h2 id="asset-library-title">Assets</h2></div><div class="section-actions"><button id="assets-help-button" class="small-icon tool-help-button" type="button" aria-haspopup="dialog" aria-controls="tool-help-dialog" title="Ajuda sobre assets e carimbo" aria-label="Ajuda sobre assets e carimbo">?</button><button id="import-assets" class="small-icon" title="Importar imagens" aria-label="Importar imagens">＋</button></div></div>
+        <input id="asset-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
+        <input id="asset-folders" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" webkitdirectory directory multiple hidden>
+        <div class="asset-library-controls">
+          <button id="open-full-asset-library" class="button quiet full">Abrir biblioteca completa</button>
+          <button id="open-token-picker" class="button quiet full">Escolher token</button>
+          <button id="open-texture-picker" class="button quiet full">Escolher textura</button>
+          <input id="asset-search" type="search" placeholder="Buscar nome, tags ou coleção..." aria-label="Buscar assets por nome e metadados">
+          <select id="asset-category" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select>
+          <select id="asset-collection-filter" aria-label="Filtrar coleção"><option value="">Todas as coleções</option></select>
+          <label class="dialog-check"><input id="asset-favorites-only" type="checkbox"> Apenas favoritos</label>
+          <select id="asset-kind" aria-label="Filtrar formato">
+            <option value="">Todos os formatos</option><option value="PNG">PNG</option><option value="JPEG">JPEG</option>
+            <option value="WEBP">WebP</option><option value="GIF">GIF</option><option value="SVG">SVG</option>
+          </select>
+          <button id="audit-assets" class="button quiet full" type="button" aria-expanded="false" aria-controls="asset-audit-dialog">Auditar uso e integridade</button>
+          <button id="organize-selected-asset" class="button quiet full" type="button" disabled>Organizar asset selecionado</button>
+          <button id="toggle-selected-asset-favorite" class="button quiet full" type="button" aria-pressed="false" disabled>Adicionar aos favoritos</button>
+          <button id="sync-assets" class="button quiet full">Sincronizar pasta selecionada</button>
+        </div>
+        <div id="asset-list" class="asset-list"><div class="empty-assets"><span>▧</span><b>Sua biblioteca está vazia</b><small>Importe PNG, JPEG, WebP, GIF ou SVG.</small><button id="empty-import" class="button quiet">Importar imagem</button></div></div>
+        <p id="asset-library-hint" class="panel-note">Arraste um asset para o mapa ou clique para inserir.</p>
+        <section id="asset-audit-dialog" class="asset-audit-panel hidden" aria-labelledby="asset-audit-title">
+          <div class="section-heading"><div><span class="eyebrow">RELATÓRIO LOCAL</span><h2 id="asset-audit-title">Uso e integridade</h2></div><button id="close-asset-audit" class="icon-button" type="button" aria-label="Fechar relatório">×</button></div>
+          <p id="asset-audit-status" class="panel-note" role="status">A auditoria ainda não foi executada.</p>
+          <div id="asset-audit-results" class="asset-audit-results"></div>
+        </section>
+      </section>
+      <section class="panel-section prefab-section">
+        <div class="section-heading"><div><span class="eyebrow">MODELOS LOCAIS</span><h2>Prefabs</h2></div></div>
+        <button id="open-prefabs" class="button quiet full" type="button">Abrir biblioteca de prefabs</button>
+        <p class="panel-note">Salve uma seleção e reutilize seus objetos em outros mapas.</p>
+      </section>
+      <section class="panel-section grid-section">
+        <div class="section-heading"><div><span class="eyebrow">MALHA TÁTICA</span><h2>Grade</h2></div><label class="switch"><input id="grid-visible" type="checkbox" checked><span></span></label></div>
+        <div class="compact-fields">
+          <label>Célula <span><input id="grid-size" type="number" min="8" max="256" step="4" value="50"> px</span></label>
+          <label>Formato <select id="grid-shape"><option value="square">Quadrada</option><option value="hex">Hexagonal</option></select></label>
+          <label>Encaixe <span class="switch tiny"><input id="grid-snap" type="checkbox"><span></span></span></label>
+          <label>Alinhar objetos <span class="switch tiny"><input id="grid-align" type="checkbox"><span></span></span></label>
+          <label>Cor <input id="grid-color" type="color" value="#c4cbd0"></label>
+          <label>Opacidade <input id="grid-opacity" type="range" min="0.02" max="0.6" step="0.02" value="0.18"></label>
+        </div>
+        <p class="panel-note">A grade hexagonal usa orientação pointy-top; o tamanho da célula representa o comprimento do lado.</p>
+      </section>
+    </aside>
+
+    <section class="canvas-stage" aria-label="Área de edição do mapa">
+      <div class="canvas-toolbar">
+        <div><span class="status-dot"></span><span id="active-tool-label">Selecionar</span><span class="toolbar-divider"></span><span id="layer-status">Camada: Desenho livre</span><span class="renderer-status" id="renderer-status">Canvas 2D · referência</span></div>
+        <div><span id="cursor-coordinates">x 0 · y 0</span><span class="toolbar-divider"></span><button id="fit-map" class="text-button" title="Enquadrar o mapa (0)">Ajustar</button><span class="toolbar-divider"></span><button id="zoom-out" class="zoom-button" aria-label="Diminuir zoom">−</button><span id="zoom-label" class="zoom-label">100%</span><button id="zoom-in" class="zoom-button" aria-label="Aumentar zoom">＋</button></div>
+      </div>
+      <section id="asset-import-progress" class="asset-import-progress" aria-live="polite" hidden>
+        <div class="asset-import-progress-heading"><span id="asset-import-progress-label"></span><button id="cancel-asset-import" class="text-button" type="button">Interromper após o arquivo atual</button></div>
+        <progress id="asset-import-progress-bar" max="1" value="0" aria-label="Progresso da importação de assets"></progress>
+        <ul id="asset-import-errors" hidden></ul>
+      </section>
+      <div id="canvas-wrap" class="canvas-wrap">
+        <canvas id="map-canvas" aria-label="Mapa editável; utilize os atalhos indicados nas ferramentas"></canvas>
+        <div id="renderer-notice" class="renderer-notice" role="status" hidden>PixiJS experimental: renderização parcial de camadas, formas básicas e sprites. Iluminação, terrenos texturizados, texto e efeitos avançados continuam no Canvas 2D.</div>
+        <div id="canvas-empty" class="canvas-empty"><span>◈</span><strong>Seu mapa começa aqui</strong><p>Desenhe terrenos e paredes, adicione assets ou carregue um exemplo pronto.</p><button id="empty-demo" class="button primary">Experimentar mapa de demonstração</button></div>
+        <div id="drop-hint" class="drop-hint hidden">Solte as imagens para adicioná-las ao mapa</div>
+      </div>
+      <footer class="canvas-footer"><span><kbd>Espaço</kbd> + arrastar: mover · <kbd>Shift</kbd> + clique: selecionar vários · <kbd>Esc</kbd>: cancelar</span><span>As imagens e os projetos permanecem neste dispositivo</span></footer>
+    </section>
+
+    <aside class="right-panel">
+      <section class="panel-section tool-options">
+        <div class="section-heading"><div><span class="eyebrow">CONFIGURAÇÃO</span><h2 id="options-title">Ferramenta</h2></div><button id="tool-help-button" class="small-icon tool-help-button" type="button" aria-haspopup="dialog" aria-controls="tool-help-dialog" title="Ajuda contextual" aria-label="Ajuda contextual">?</button></div>
+        <div id="tool-settings" class="settings-content"></div>
+      </section>
+      <section class="panel-section properties-section">
+        <div class="section-heading"><div><span class="eyebrow">SELEÇÃO</span><h2>Propriedades</h2></div><button id="delete-selection" class="small-icon danger" title="Excluir seleção (Delete)" aria-label="Excluir seleção">⌫</button></div>
+        <div id="properties" class="properties-content"><div class="property-empty"><span>⌖</span><p>Selecione um objeto no mapa para editar suas propriedades.</p></div></div>
+      </section>
+      <section class="panel-section day-night-section">
+        <div class="section-heading"><div><span class="eyebrow">ATMOSFERA</span><h2>Dia e noite</h2></div><label class="switch"><input id="daynight-enabled" type="checkbox"><span></span></label></div>
+        <div class="compact-fields">
+          <label>Período <select id="daynight-period"><option value="day">Dia</option><option value="dawn">Amanhecer</option><option value="dusk">Entardecer</option><option value="night">Noite</option></select></label>
+          <label>Intensidade <input id="daynight-intensity" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+          <label>Transição ao próximo período <input id="daynight-transition" type="range" min="0" max="1" step="0.05" value="0"></label>
+          <label>Cor / temperatura <input id="daynight-color" type="color" value="#fff4d6"></label>
+          <label>Intensidade noturna <input id="daynight-night-intensity" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+          <label>Direção da luz <span><input id="daynight-angle" type="number" min="0" max="360" value="135">°</span></label>
+          <label>Suavidade da sombra <span><input id="daynight-softness" type="number" min="0" max="100" value="18"> px</span></label>
+          <label>Comprimento da sombra <span><input id="daynight-shadow-length" type="number" min="0" max="5000" value="500"> px</span></label>
+          <button id="daynight-reset" class="button quiet full">Restaurar padrão</button>
+        </div>
+        <p class="panel-note">A luz direcional projeta sombras 2D aproximadas a partir da geometria dos obstáculos; não representa altura 3D.</p>
+      </section>
+      <section class="panel-section map-settings">
+        <div class="section-heading"><div><span class="eyebrow">DOCUMENTO</span><h2>Mapa</h2></div></div>
+        <div class="compact-fields">
+          <label>Largura <span><input id="map-width" type="number" min="100" max="100000" step="100"> px</span></label>
+          <label>Altura <span><input id="map-height" type="number" min="100" max="100000" step="100"> px</span></label>
+          <label>Cor de fundo <input id="background-color" type="color" value="#4d5c41"></label>
+          <label>Textura de fundo <select id="background-texture"><option value="">Cor sólida</option><option value="grass">Grama</option><option value="dirt">Terra</option><option value="sand">Areia</option><option value="stone">Pedra</option><option value="snow">Neve</option></select></label>
+          <label>Escala por célula <span><input id="grid-distance" type="number" min="1" max="1000" value="5"> ft</span></label>
+          <label>Escuridão ambiente <span><input id="ambient-light" type="range" min="0.1" max="1" step="0.05" value="1"></span></label>
+          <label>Modo de iluminação <span class="switch tiny"><input id="lighting-enabled" type="checkbox"><span></span></span></label>
+          <p id="lighting-status" class="panel-note" role="status" aria-live="polite"></p>
+          <button id="enable-lighting" class="button quiet full hidden" type="button">Ativar modo de iluminação</button>
+          <label>Cor do traço <input id="draw-color" type="color" value="#dcaa70"></label>
+          <label>Espessura <span><input id="draw-size" type="number" min="1" max="200" value="7"> px</span></label>
+          <label>Textura do terreno <select id="terrain-texture"><option value="grass">Grama</option><option value="dirt">Terra</option><option value="sand">Areia</option><option value="stone">Pedra</option><option value="snow">Neve</option></select></label>
+        </div>
+      </section>
+      <section class="panel-section actions-section"><button id="rename-project" class="button quiet full">Renomear projeto</button><button id="delete-project" class="button quiet danger-text full">Excluir projeto salvo</button></section>
+      <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+    </aside>
+  </main>
+  </div>
+  <dialog id="floor-operation-dialog" class="floor-operation-dialog" aria-labelledby="floor-dialog-title">
+    <form id="floor-operation-form">
+      <div class="dialog-heading">
+        <div><span class="eyebrow">ESTRUTURA DO MAPA</span><h2 id="floor-dialog-title">Andar</h2></div>
+        <button id="floor-dialog-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+      </div>
+      <p id="floor-dialog-error" class="floor-dialog-error hidden" role="alert" tabindex="-1"></p>
+      <section id="floor-rename-section" class="floor-dialog-section hidden">
+        <label for="floor-name-input">Nome do andar</label>
+        <input id="floor-name-input" type="text" maxlength="80" autocomplete="off" aria-describedby="floor-dialog-error">
+      </section>
+      <section id="floor-duplicate-section" class="floor-dialog-section hidden">
+        <p id="floor-duplicate-impact" class="panel-note"></p>
+        <p class="panel-note">Assets serão referenciados pelo mesmo ID; os payloads não serão duplicados.</p>
+        <p id="floor-duplicate-limit" class="floor-dialog-error" role="status"></p>
+      </section>
+      <section id="floor-delete-section" class="floor-dialog-section hidden">
+        <p id="floor-delete-impact" class="panel-note"></p>
+        <fieldset class="floor-delete-options">
+          <legend>O que fazer com as camadas e o conteúdo?</legend>
+          <label><input type="radio" name="floor-removal-mode" value="move" checked> Mover para outro andar</label>
+          <label class="floor-delete-destination" for="floor-delete-destination">Andar de destino
+            <select id="floor-delete-destination"></select>
+          </label>
+          <label><input type="radio" name="floor-removal-mode" value="delete"> Excluir camadas e conteúdo deste andar</label>
+        </fieldset>
+        <p id="floor-delete-warning" class="panel-note"></p>
+      </section>
+      <div class="dialog-actions">
+        <button id="floor-dialog-cancel" class="button quiet" type="button">Cancelar</button>
+        <button id="floor-dialog-confirm" class="button primary" type="submit">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="unsaved-dialog" class="unsaved-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow">ALTERAÇÕES PENDENTES</span><h2>Sair deste mapa?</h2></div></div>
+    <p id="unsaved-project-name" class="panel-note"></p>
+    <div class="dialog-actions">
+      <button id="unsaved-cancel" class="button quiet" type="button">Continuar editando</button>
+      <button id="unsaved-discard" class="button quiet danger-text" type="button">Descartar</button>
+      <button id="unsaved-save" class="button primary" type="button">Salvar e sair</button>
+    </div>
+  </dialog>
+  <dialog id="png-export-dialog" class="png-export-dialog">
+    <div class="dialog-heading"><div><span class="eyebrow">EXPORTAÇÃO</span><h2>Exportar PNG</h2></div></div>
+    <div class="dialog-form-grid">
+      <label>Destino local
+        <select id="png-destination">
+          <option value="png">Imagem PNG</option>
+          <option value="package">Pacote portátil Atlas (.atlas-map.zip)</option>
+        </select>
+      </label>
+      <label>Perfil
+        <select id="png-profile">
+          <option value="digital">Digital · 1×</option>
+          <option value="detail">Detalhe · 2×</option>
+          <option value="print">Impressão · 4×</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </label>
+      <label>Resolução
+        <select id="png-resolution">
+          <option value="1">1× — padrão</option>
+          <option value="2">2× — alta</option>
+          <option value="3">3× — muito alta</option>
+          <option value="4">4× — ultra</option>
+        </select>
+      </label>
+      <label>Mosaico de saída
+        <select id="png-tile-size">
+          <option value="128">128 px</option>
+          <option value="256">256 px</option>
+          <option value="512" selected>512 px</option>
+          <option value="1024">1.024 px</option>
+          <option value="2048">2.048 px</option>
+        </select>
+      </label>
+    </div>
+    <label class="png-export-grid"><input id="png-include-grid" type="checkbox"> Incluir a grade visível do mapa</label>
+    <p id="png-export-dimensions" class="panel-note"></p>
+    <p id="png-export-warning" class="panel-note"></p>
+    <p id="png-print-note" class="panel-note">A prévia de impressão usa o mesmo PNG em bandas; tamanho físico e ajuste ao papel são definidos na caixa de impressão do navegador.</p>
+    <p id="png-package-note" class="panel-note">O pacote portátil contém uma imagem PNG composta e um manifesto de coordenadas/grade; não contém objetos editáveis nem declara compatibilidade com VTT.</p>
+    <progress id="png-export-progress" max="100" value="0" aria-label="Progresso da exportação PNG"></progress>
+    <p id="png-export-status" class="panel-note" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button id="png-export-cancel" class="button quiet" type="button">Fechar</button>
+      <button id="png-export-print" class="button quiet" type="button">Prévia de impressão</button>
+      <button id="png-export-start" class="button primary" type="button">Exportar PNG</button>
+    </div>
+  </dialog>
+  <dialog id="asset-picker" class="asset-picker-dialog">
+    <form method="dialog" class="dialog-heading"><div><span class="eyebrow" id="asset-picker-eyebrow">BIBLIOTECA</span><h2 id="asset-picker-title">Assets</h2></div><button class="icon-button" aria-label="Fechar">×</button></form>
+    <div class="asset-picker-controls"><input id="asset-picker-search" type="search" placeholder="Buscar pelo nome"><select id="asset-picker-category"><option value="">Todas as categorias</option></select></div>
+    <button id="clear-token-selection" class="button quiet hidden">Retornar à seleção normal</button>
+    <p id="asset-picker-selected" class="panel-note"></p>
+    <div id="asset-picker-preview" class="asset-picker-preview hidden"><img id="asset-picker-preview-image" alt=""><div><strong id="asset-picker-preview-name"></strong><small id="asset-picker-preview-category"></small><button id="confirm-texture-selection" class="button primary">Usar esta textura</button></div></div>
+    <div id="asset-picker-list" class="asset-picker-list"></div>
+  </dialog>
+  <dialog id="asset-organization-dialog" class="prefab-dialog" aria-labelledby="asset-organization-title">
+    <form method="dialog" class="dialog-heading"><div><span class="eyebrow">BIBLIOTECA LOCAL</span><h2 id="asset-organization-title">Organizar asset</h2></div><button class="icon-button" aria-label="Fechar">×</button></form>
+    <p id="asset-organization-name" class="panel-note"></p>
+    <div class="compact-fields">
+      <label>Categoria personalizada <input id="asset-organization-category" maxlength="100" placeholder="Ex.: Criaturas/Monstros"></label>
+      <label>Tags <input id="asset-organization-tags" placeholder="Ex.: goblin, noturno"></label>
+      <label>Coleções <input id="asset-organization-collections" placeholder="Ex.: Encontro da floresta"></label>
+      <label class="dialog-check"><input id="asset-organization-favorite" type="checkbox"> Favorito</label>
+    </div>
+    <p class="panel-note">Tags, categoria, favorito e coleções são metadados locais da biblioteca; não alteram o arquivo nem o projeto.</p>
+    <div class="dialog-actions">
+      <button id="cancel-asset-organization" class="button quiet" type="button">Cancelar</button>
+      <button id="save-asset-organization" class="button primary" type="button">Salvar organização</button>
+    </div>
+  </dialog>
+  <dialog id="asset-replacement-dialog" class="prefab-dialog" aria-labelledby="asset-replacement-title">
+    <form method="dialog" class="dialog-heading"><div><span class="eyebrow">PRÉVIA DE METADADOS</span><h2 id="asset-replacement-title">Substituir referências neste mapa</h2></div><button class="icon-button" aria-label="Fechar">×</button></form>
+    <div class="asset-replacement-comparison">
+      <section><h3>Asset atual</h3><strong id="asset-replacement-source-name"></strong><p id="asset-replacement-source-metadata" class="panel-note"></p></section>
+      <section><h3>Asset de destino</h3><strong id="asset-replacement-target-name"></strong><p id="asset-replacement-target-metadata" class="panel-note"></p></section>
+    </div>
+    <p id="asset-replacement-impact" class="panel-note"></p>
+    <div class="dialog-actions">
+      <button id="cancel-asset-replacement" class="button quiet" type="button">Cancelar</button>
+      <button id="confirm-asset-replacement" class="button primary" type="button">Confirmar neste mapa</button>
+    </div>
+  </dialog>
+  <dialog id="prefab-dialog" class="prefab-dialog">
+    <form method="dialog" class="dialog-heading"><div><span class="eyebrow">BIBLIOTECA LOCAL</span><h2>Prefabs e modelos</h2></div><button class="icon-button" aria-label="Fechar">×</button></form>
+    <div class="prefab-create-controls">
+      <label>Nome <input id="prefab-name" maxlength="80" placeholder="Nome do modelo"></label>
+      <label>Categoria <input id="prefab-category" maxlength="60" placeholder="Ex.: interiores"></label>
+      <button id="prefab-save-selection" class="button primary" type="button" disabled>Salvar seleção como prefab</button>
+    </div>
+    <div class="prefab-layout">
+      <section class="prefab-browser">
+        <input id="prefab-search" type="search" placeholder="Buscar por nome ou categoria" aria-label="Buscar prefabs">
+        <div id="prefab-list" class="prefab-list"></div>
+      </section>
+      <section class="prefab-details">
+        <canvas id="prefab-preview" width="360" height="220" aria-label="Pré-visualização do prefab"></canvas>
+        <h3 id="prefab-selected-name">Selecione um prefab</h3>
+        <p id="prefab-selected-description" class="panel-note"></p>
+        <div class="prefab-transform-controls">
+          <label>Escala <input id="prefab-scale" type="number" min="0.05" max="20" step="0.05" value="1"></label>
+          <label>Rotação <input id="prefab-rotation" type="number" min="-360000" max="360000" step="15" value="0"> °</label>
+          <label class="dialog-check"><input id="prefab-mirror-x" type="checkbox"> Espelhar horizontalmente</label>
+        </div>
+        <div id="prefab-asset-mappings" class="prefab-asset-mappings"></div>
+        <div class="dialog-actions">
+          <button id="prefab-delete" class="button quiet danger-text" type="button" disabled>Excluir prefab</button>
+          <button id="prefab-insert" class="button primary" type="button" disabled>Posicionar no mapa</button>
+        </div>
+        <p class="panel-note">Durante o posicionamento: clique para inserir, Esc cancela, R gira, M espelha, [ e ] ajustam a escala.</p>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="text-editor-dialog" class="text-editor-dialog">
+    <form method="dialog" class="dialog-heading"><div><span class="eyebrow">ANOTAÇÃO DO MAPA</span><h2>Texto</h2></div><button class="icon-button" aria-label="Cancelar edição">×</button></form>
+    <label>Conteúdo <textarea id="text-editor-content" rows="4" maxlength="10000"></textarea></label>
+    <div class="dialog-form-grid">
+      <label>Tamanho <input id="text-editor-size" type="number" min="4" max="512" value="32"></label>
+      <label>Largura da caixa <input id="text-editor-width" type="number" min="20" max="100000" value="400"></label>
+      <label>Cor <input id="text-editor-color" type="color" value="#ffffff"></label>
+      <label>Família local <select id="text-editor-font"><option>sans-serif</option><option>serif</option><option>monospace</option><option>Georgia</option><option>Arial</option><option>Verdana</option></select></label>
+      <label>Alinhamento <select id="text-editor-align"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select></label>
+      <label>Alinhamento vertical <select id="text-editor-baseline"><option value="top">Topo</option><option value="middle">Meio</option><option value="bottom">Base</option></select></label>
+      <label class="dialog-check"><input id="text-editor-bold" type="checkbox"> Negrito</label>
+      <label class="dialog-check"><input id="text-editor-italic" type="checkbox"> Itálico</label>
+      <label class="dialog-check"><input id="text-editor-wrap" type="checkbox" checked> Quebra de linha</label>
+    </div>
+    <div class="dialog-actions"><button id="text-editor-cancel" type="button" class="button quiet">Cancelar</button><button id="text-editor-confirm" type="button" class="button primary">Confirmar</button></div>
+  </dialog>
+  <dialog id="tool-help-dialog" class="tool-help-dialog" aria-labelledby="tool-help-title" aria-describedby="tool-help-purpose">
+    <div class="dialog-heading"><div><span class="eyebrow">AJUDA DA FERRAMENTA</span><h2 id="tool-help-title">Ferramenta</h2></div><button id="tool-help-close" class="icon-button" type="button" aria-label="Fechar ajuda">×</button></div>
+    <div id="tool-help-content" class="tool-help-content"></div>
+  </dialog>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

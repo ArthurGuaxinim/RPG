@@ -1,0 +1,26 @@
+# ---- Dependencias ----
+**/node_modules/
+
+# ---- Build .NET ----
+**/bin/
+**/obj/
+**/dist/
+**/App_Data/
+
+# ---- Banco de dados ----
+*.db
+*.db-shm
+*.db-wal
+
+# ---- Ambiente / segredos ----
+.env
+
+# ---- Runtime Node embutido (CriadorDeMapas) ----
+CriadorDeMapas/tools/node/
+
+# ---- Saidas de teste ----
+CriadorDeMapas/tools/e2e-results/
+
+# ---- Diversos ----
+.DS_Store
+Thumbs.db

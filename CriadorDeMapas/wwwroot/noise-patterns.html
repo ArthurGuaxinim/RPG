@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas — Noise patterns</title>
+  <style>
+    :root { color-scheme: dark; font: 15px system-ui, sans-serif; background: #10151c; color: #e8edf2; }
+    body { max-width: 1440px; margin: 0 auto; padding: 22px; }
+    h1 { margin: 0; }
+    header p, .note, #status { color: #aab6c2; }
+    .layout { display: grid; grid-template-columns: 260px minmax(360px, 1fr) 270px; gap: 18px; margin-top: 20px; }
+    section, aside { border: 1px solid #35414d; background: #19212b; border-radius: 8px; padding: 14px; }
+    #catalog { display: grid; gap: 8px; align-content: start; }
+    #catalog button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: #222c37; color: inherit; border: 1px solid #3a4652; padding: 9px; border-radius: 6px; }
+    #catalog button[aria-pressed="true"] { border-color: #d6a772; }
+    #catalog small { display: block; color: #9da9b4; margin-top: 3px; }
+    #catalog canvas { width: 72px; height: 54px; flex: none; image-rendering: pixelated; }
+    label { display: grid; gap: 5px; color: #bdc7cf; margin: 12px 0; }
+    select, input, button { font: inherit; }
+    select, input[type=range] { width: 100%; }
+    select { background: #111820; color: #e8edf2; border: 1px solid #3a4652; padding: 6px; }
+    .preview-wrap { overflow: auto; min-height: 390px; display: grid; place-items: center; background-color: #222831;
+      background-image: linear-gradient(45deg,#2b333d 25%,transparent 25%),linear-gradient(-45deg,#2b333d 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2b333d 75%),linear-gradient(-45deg,transparent 75%,#2b333d 75%);
+      background-size: 20px 20px; background-position: 0 0,0 10px,10px -10px,-10px 0; }
+    canvas { max-width: 100%; image-rendering: pixelated; }
+    .actions { display: grid; gap: 8px; margin-top: 16px; }
+    button.action { border: 1px solid #7f664b; border-radius: 6px; padding: 9px; color: #201b15; background: #d6a772; cursor: pointer; }
+    button.action:disabled { opacity: .5; cursor: default; }
+    #status { min-height: 40px; }
+    #metrics { font: 12px ui-monospace,monospace; white-space: pre-wrap; color: #c4ced6; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } #catalog { grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Biblioteca local de noise patterns</h1>
+    <p>Arquivos do manifesto incluídos no Atlas. As prévias de terreno, estrada e rio usam o renderer Canvas 2D do editor; contraste e canais alteram somente a visualização. Escala/rotação transformam o mosaico, deslocamento reposiciona a amostra e intensidade controla a mistura sobre o acabamento base.</p>
+  </header>
+  <div class="layout">
+    <aside>
+      <h2>Catálogo</h2>
+      <div id="catalog" aria-label="Noise patterns locais"></div>
+    </aside>
+    <section>
+      <div class="preview-wrap"><canvas id="preview" width="512" height="340" aria-label="Prévia do noise pattern"></canvas></div>
+      <p id="status" role="status" aria-live="polite">Carregando manifesto local…</p>
+      <pre id="metrics"></pre>
+    </section>
+    <aside>
+      <h2>Inspeção</h2>
+      <label>Visualização
+        <select id="view-mode">
+          <option value="original">Original</option>
+          <option value="repeat">Repetição e emendas</option>
+          <option value="terrain">Amostra no terreno/estrada/rio</option>
+        </select>
+      </label>
+      <label>Ferramenta de destino
+        <select id="target-tool"></select>
+      </label>
+      <label>Canal
+        <select id="channel">
+          <option value="rgba">RGBA</option><option value="gray">Luminância</option>
+          <option value="red">Vermelho</option><option value="green">Verde</option>
+          <option value="blue">Azul</option><option value="alpha">Alfa</option>
+        </select>
+      </label>
+      <label>Zoom <input id="zoom" type="range" min="0.25" max="4" step="0.25" value="1"></label>
+      <label>Contraste de inspeção <input id="contrast" type="range" min="0.5" max="3" step="0.1" value="1"></label>
+      <label>Escala aplicada <input id="pattern-scale" type="range" min="0.1" max="5" step="0.1" value="1"></label>
+      <label>Intensidade aplicada <input id="intensity" type="range" min="0" max="1" step="0.05" value="0.25"></label>
+      <label>Rotação aplicada <input id="rotation" type="range" min="-180" max="180" step="5" value="0"></label>
+      <label>Deslocamento X <input id="offset-x" type="range" min="-256" max="256" step="4" value="0"></label>
+      <label>Deslocamento Y <input id="offset-y" type="range" min="-256" max="256" step="4" value="0"></label>
+      <div class="actions">
+        <button id="apply" class="action" type="button" disabled>Aplicar ao editor</button>
+        <button id="reload" type="button">Recarregar arquivo</button>
+      </div>
+      <p class="note">A estimativa de memória cobre somente os buffers desta página, não o processo completo do navegador.</p>
+    </aside>
+  </div>
+  <script type="module" src="./src/noise-pattern-viewer.js"></script>
+</body>
+</html>
