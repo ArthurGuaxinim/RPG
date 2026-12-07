@@ -1,43 +1,26 @@
-# Testes do núcleo
+# Testes do CartographicCore
 
 ## Comando
 
 ```powershell
-Set-Location D:\CartographicCore
-D:\CriadorDeMapas\tools\node\node.exe --test test/*.test.js
+Set-Location <raiz-do-repositorio>\CartographicCore
+npm test
 ```
 
-## Resultado
+## Cobertura automatizada
 
-Execução final: 11 testes aprovados, 0 falhas.
+- coleção vazia e segmentos degenerados;
+- interseções, paralelismo, colinearidade e origem sobre parede;
+- raio mais próximo e limite de distância;
+- polígono de visibilidade em cenário vazio, parede, canto, recinto e obstáculos múltiplos;
+- equivalência entre consulta direta e índice angular;
+- fallback do índice ao atingir os limites;
+- limite, invalidação e estatísticas do cache;
+- entradas geométricas inválidas;
+- normalização angular negativa e com múltiplas voltas;
+- assinatura legada consumida pelo adaptador ATLAS;
+- sincronização byte a byte dos módulos espelhados no ATLAS.
 
-Casos:
+## Limite das verificações
 
-- geometria vazia;
-- segmento degenerado;
-- interseção;
-- raio mais próximo;
-- segmentos paralelos/colineares;
-- origem sobre parede;
-- ambiente vazio;
-- parede isolada;
-- canto;
-- recinto fechado;
-- múltiplos obstáculos;
-- equivalência direta/índice;
-- fallback do índice;
-- limites do cache;
-- entradas inválidas;
-- comparação direta com `D:\CriadorDeMapas\wwwroot\src\geometry.js`.
-
-## Equivalência com ATLAS
-
-O teste importou diretamente os módulos originais do ATLAS e comparou:
-
-- `segmentIntersection`;
-- `visibilityPolygon`;
-- disponibilidade direta/índice.
-
-O conjunto observado passou dentro da tolerância numérica usada por cada teste.
-
-Nenhum módulo ATLAS foi alterado durante o teste.
+Os testes automatizados não substituem smoke tests visuais no navegador. O build do COTV e a suíte de navegador do ATLAS precisam ser executados no ambiente de desenvolvimento. Não registrar resultados como aprovados sem executar os comandos correspondentes.
