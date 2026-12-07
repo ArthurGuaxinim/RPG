@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent }
 import { clampZoom, fitCamera, screenToMap, zoomAt } from './camera'
 import type { CameraState } from './camera'
 import { supaApi } from '../lib/supaApi'
+import { createAngularSegmentQuery, visibilityPolygon } from '@cotvrpg/cartographic-core'
 
 export type MapData = {
   id: string
@@ -324,6 +325,40 @@ export function CanvasMap({
           if (area.mode !== 'revealed') continue
           context.beginPath()
           context.arc(area.x, area.y, area.radius, 0, Math.PI * 2)
+          context.fill()
+        }
+
+        // Visão dinâmica: o núcleo calcula o contorno geométrico, enquanto o
+        // Canvas continua responsável por compor a névoa e desenhar os tokens.
+        const visionSegments = walls
+          .filter(wall => wall.blocksVision)
+          .map(wall => ({
+            a: { x: wall.x1, y: wall.y1 },
+            b: { x: wall.x2, y: wall.y2 }
+          }))
+        for (const token of tokens) {
+          const controlledByCurrentUser = token.controllerUserId === currentUserId
+          if (!token.visionEnabled || (!readOnlyControls && !controlledByCurrentUser) ||
+              !Number.isFinite(token.visionRange) || token.visionRange <= 0) continue
+          const origin = { x: token.x, y: token.y }
+          const angularIndex = visionSegments.length
+            ? createAngularSegmentQuery(visionSegments, origin)
+            : null
+          const polygon = visibilityPolygon(origin, token.visionRange, visionSegments, {
+            samplesPerCircle: 64,
+            ...(angularIndex ? {
+              visitSegmentsForRay: (_direction, visitSegment, angle) => {
+                angularIndex.visit(angle, visitSegment)
+              }
+            } : {})
+          })
+          if (polygon.length < 3) continue
+          context.beginPath()
+          context.moveTo(polygon[0].x, polygon[0].y)
+          for (let index = 1; index < polygon.length; index++) {
+            context.lineTo(polygon[index].x, polygon[index].y)
+          }
+          context.closePath()
           context.fill()
         }
         context.restore()
