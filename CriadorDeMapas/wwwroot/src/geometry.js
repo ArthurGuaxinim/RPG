@@ -1,3 +1,5 @@
+import { segmentIntersection as coreSegmentIntersection, createAngularSegmentQuery as coreCreateAngularSegmentQuery, visibilityPolygon as coreVisibilityPolygon } from "../vendor/cartographic-core/index.js";
+
 export function screenToWorld(point, camera) {
   return { x: (point.x - camera.x) / camera.zoom, y: (point.y - camera.y) / camera.zoom };
 }
@@ -250,16 +252,7 @@ export function flattenSmoothCurve(points, tolerance = 1) {
 }
 
 export function segmentIntersection(origin, direction, a, b) {
-  const sx = b.x - a.x;
-  const sy = b.y - a.y;
-  const denominator = direction.x * sy - direction.y * sx;
-  if (Math.abs(denominator) < 1e-10) return null;
-  const ax = a.x - origin.x;
-  const ay = a.y - origin.y;
-  const rayDistance = (ax * sy - ay * sx) / denominator;
-  const segmentPosition = (ax * direction.y - ay * direction.x) / denominator;
-  if (rayDistance < 0 || segmentPosition < 0 || segmentPosition > 1) return null;
-  return { x: origin.x + direction.x * rayDistance, y: origin.y + direction.y * rayDistance, distance: rayDistance };
+  return coreSegmentIntersection(origin, direction, a, b);
 }
 
 export function createSegmentSpatialIndex(segments, cellSize = 16) {
@@ -288,93 +281,14 @@ export function createSegmentSpatialIndex(segments, cellSize = 16) {
 }
 
 export function createAngularSegmentQuery(segments, origin, binCount = 2048) {
-  const tau = Math.PI * 2;
-  const bins = Array.from({ length: binCount }, () => []);
-  const global = [];
-  const maxEntries = Math.max(65_536, segments.length * 64);
-  let entryCount = 0;
-  const normalize = angle => (angle + tau) % tau;
-
-  for (const segment of segments) {
-    const ax = segment.a.x - origin.x;
-    const ay = segment.a.y - origin.y;
-    const bx = segment.b.x - origin.x;
-    const by = segment.b.y - origin.y;
-    const dx = bx - ax;
-    const dy = by - ay;
-    const lengthSquared = dx * dx + dy * dy;
-    const projection = lengthSquared
-      ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSquared))
-      : 0;
-    if (Math.hypot(ax + projection * dx, ay + projection * dy) <= 1e-7) {
-      global.push(segment);
-      if (global.length > segments.length / 4) return null;
-      continue;
-    }
-
-    const start = normalize(Math.atan2(ay, ax));
-    const end = normalize(Math.atan2(by, bx));
-    const delta = ((end - start + Math.PI * 3) % tau) - Math.PI;
-    const unwrappedEnd = start + delta;
-    const firstBin = Math.floor(Math.min(start, unwrappedEnd) / tau * binCount) - 1;
-    const lastBin = Math.floor(Math.max(start, unwrappedEnd) / tau * binCount) + 1;
-    const entries = lastBin - firstBin + 1;
-    if (entryCount + entries > maxEntries) return null;
-    for (let bin = firstBin; bin <= lastBin; bin++) {
-      bins[(bin % binCount + binCount) % binCount].push(segment);
-    }
-    entryCount += entries;
-  }
-
-  return {
-    entryCount,
-    globalCount: global.length,
-    visit(angle, visitSegment) {
-      const bin = Math.floor(normalize(angle) / tau * binCount) % binCount;
-      const candidates = bins[bin];
-      for (const segment of candidates) visitSegment(segment);
-      for (const segment of global) visitSegment(segment);
-      return candidates.length + global.length;
-    }
-  };
+  return coreCreateAngularSegmentQuery(segments, origin, binCount);
 }
 
 export function visibilityPolygon(origin, radius, segments, samplesPerCircle = 60, visitSegmentsForRay = null) {
-  if (!Number.isFinite(radius) || radius <= 0) return [];
-  const epsilon = Math.min(0.005, Math.max(0.0001, 0.35 / radius));
-  const angleSet = new Set();
-  for (let i = 0; i < samplesPerCircle; i++) angleSet.add(i * Math.PI * 2 / samplesPerCircle);
-  for (const segment of segments) {
-    for (const point of [segment.a, segment.b]) {
-      const angle = Math.atan2(point.y - origin.y, point.x - origin.x);
-      for (const offset of [-epsilon, 0, epsilon]) {
-        const normalized = (angle + offset + Math.PI * 2) % (Math.PI * 2);
-        angleSet.add(Math.round(normalized * 1e9) / 1e9);
-      }
-    }
-  }
-  const angles = [...angleSet];
-  const points = [];
-  let direction;
-  let nearest;
-  const visitSegment = segment => {
-    const intersection = segmentIntersection(origin, direction, segment.a, segment.b);
-    if (intersection && intersection.distance < nearest.distance) nearest = intersection;
-  };
-  for (const angle of angles) {
-    direction = { x: Math.cos(angle), y: Math.sin(angle) };
-    nearest = { x: origin.x + direction.x * radius, y: origin.y + direction.y * radius, distance: radius };
-    if (visitSegmentsForRay) {
-      visitSegmentsForRay(direction, visitSegment, angle);
-    } else {
-      for (const segment of segments) {
-        const intersection = segmentIntersection(origin, direction, segment.a, segment.b);
-        if (intersection && intersection.distance < nearest.distance) nearest = intersection;
-      }
-    }
-    points.push({ x: nearest.x, y: nearest.y, angle });
-  }
-  return points.sort((a, b) => a.angle - b.angle);
+  return coreVisibilityPolygon(origin, radius, segments, {
+    samplesPerCircle,
+    ...(visitSegmentsForRay ? { visitSegmentsForRay } : {})
+  });
 }
 
 export function polygonArea(points) {
