@@ -29,7 +29,7 @@ type Props = { campaignId: string; characterId: string }
 function isCoc(character: Character, campaign: Campaign) {
   const explicit = String(character.data?.system || '').toLowerCase()
   if (explicit === 'coc' || explicit === 'dnd5e') return explicit === 'coc'
-  return /cthulhu|\\bcoc\\b/i.test(`${character.template?.systemName || ''} ${campaign.systemName || ''}`)
+  return /cthulhu|\bcoc\b/i.test(`${character.template?.systemName || ''} ${campaign.systemName || ''}`)
 }
 
 export function StandaloneCharacterSheet({ campaignId, characterId }: Props) {
@@ -46,6 +46,10 @@ export function StandaloneCharacterSheet({ campaignId, characterId }: Props) {
       ? new BroadcastChannel(`cotvrpg-sheet-sync`)
       : null
     if (channel) channel.onmessage = event => {
+      if (event.data?.type === 'deleted' && event.data?.characterId === characterId) {
+        window.close()
+        return
+      }
       const incoming = event.data?.character as Character | undefined
       if (!incoming || incoming.id !== characterId) return
       setCharacter(current => {
