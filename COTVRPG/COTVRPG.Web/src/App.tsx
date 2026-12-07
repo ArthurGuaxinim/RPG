@@ -947,6 +947,42 @@ function App() {
     }
     catch(e){setError(e instanceof Error?e.message:'Erro ao sair da campanha')}finally{setBusy(false)}
   }
+
+  async function archiveCampaign() {
+    if(!campaign || !confirm('Arquivar esta campanha? Ela poderá ser restaurada depois.'))return
+    setBusy(true)
+    try{
+      await api(`/campaigns/${campaign.id}/archive`,'POST',{})
+      setCampaign((current:any)=>current?{...current,status:'ended'}:current)
+      await refreshLobby()
+      setMessage('Campanha arquivada. Você poderá restaurá-la quando quiser.')
+    }catch(e){setError(e instanceof Error?e.message:'Erro ao arquivar campanha')}
+    finally{setBusy(false)}
+  }
+  async function restoreCampaign() {
+    if(!campaign)return
+    setBusy(true)
+    try{
+      await api(`/campaigns/${campaign.id}/restore`,'POST',{})
+      const updated=await api(`/campaigns/${campaign.id}`)
+      setCampaign(updated)
+      await refreshLobby()
+      setMessage('Campanha restaurada.')
+    }catch(e){setError(e instanceof Error?e.message:'Erro ao restaurar campanha')}
+    finally{setBusy(false)}
+  }
+  async function permanentlyDeleteCampaign() {
+    if(!campaign || !confirm(`Excluir DEFINITIVAMENTE a campanha "${campaign.name}"? Todos os dados relacionados serão removidos. Esta ação não pode ser desfeita.`))return
+    if(!confirm('Última confirmação: deseja realmente apagar esta campanha e seus dados?'))return
+    setBusy(true)
+    try{
+      await api(`/campaigns/${campaign.id}`,'DELETE')
+      setCampaign(null);setSelectedCharacter(null);setView('lobby')
+      await refreshLobby()
+      setMessage('Campanha excluída definitivamente.')
+    }catch(e){setError(e instanceof Error?e.message:'Erro ao excluir campanha')}
+    finally{setBusy(false)}
+  }
   async function createCharacter(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if(!campaign)return
@@ -1117,7 +1153,12 @@ function App() {
             </article>)}</div>:<p className="muted">Nenhum próximo evento agendado.</p>}
           </section>
           {campaign.role==='player'&&<div className="danger-row"><button className="danger" onClick={leaveCampaign} disabled={busy}>Sair da campanha</button></div>}
-          {campaign.role==='owner'&&<div className="danger-row"><button className="danger" onClick={async()=>{if(!confirm('Encerrar esta campanha?'))return;try{await api(`/campaigns/${campaign.id}`,'DELETE');setView('lobby');await refreshLobby()}catch(e){setError(e instanceof Error?e.message:'Erro ao encerrar')}}}>Encerrar campanha</button></div>}
+          {campaign.role==='owner'&&<div className="danger-row">
+            {campaign.status==='ended'
+              ? <button className="secondary" onClick={restoreCampaign} disabled={busy}>{busy?'Restaurando...':'Restaurar campanha'}</button>
+              : <button className="secondary" onClick={archiveCampaign} disabled={busy}>{busy?'Arquivando...':'Arquivar campanha'}</button>}
+            <button className="danger" onClick={permanentlyDeleteCampaign} disabled={busy}>{busy?'Processando...':'Excluir definitivamente'}</button>
+          </div>}
         </>}
         {view==='table'&&campaign&&<>
           <div className={`table-app ${toolRailCollapsed?'tools-collapsed':'tools-expanded'} ${rightPanelOpen?'panel-open':'panel-collapsed'}`} style={{'--chat-width':`${chatWidth}px`} as CSSProperties}>
