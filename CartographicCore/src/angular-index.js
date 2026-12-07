@@ -1,5 +1,8 @@
+import { normalizeSegments, validatePoint } from "./geometry.js";
+
 export function createAngularSegmentQuery(segments, origin, binCount = 2048) {
-  if (!Array.isArray(segments)) throw new TypeError("Segmentos devem ser uma coleção.");
+  const normalizedSegments = normalizeSegments(segments);
+  origin = validatePoint(origin);
   if (!Number.isInteger(binCount) || binCount < 16 || binCount > 65536) {
     throw new RangeError("binCount deve estar entre 16 e 65536.");
   }
@@ -9,11 +12,11 @@ export function createAngularSegmentQuery(segments, origin, binCount = 2048) {
   const tau = Math.PI * 2;
   const bins = Array.from({ length: binCount }, () => []);
   const global = [];
-  const maxEntries = Math.max(65_536, segments.length * 64);
+  const maxEntries = Math.max(65_536, normalizedSegments.length * 64);
   let entryCount = 0;
   const normalize = angle => (angle + tau) % tau;
 
-  for (const segment of segments) {
+  for (const segment of normalizedSegments) {
     const ax = segment.a.x - origin.x;
     const ay = segment.a.y - origin.y;
     const bx = segment.b.x - origin.x;
@@ -26,7 +29,7 @@ export function createAngularSegmentQuery(segments, origin, binCount = 2048) {
       : 0;
     if (Math.hypot(ax + projection * dx, ay + projection * dy) <= 1e-7) {
       global.push(segment);
-      if (global.length > segments.length / 4) return null;
+      if (global.length > normalizedSegments.length / 4) return null;
       continue;
     }
     const start = normalize(Math.atan2(ay, ax));
