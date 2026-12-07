@@ -55,7 +55,7 @@ export function nearestRayIntersection(origin, direction, segments, maxDistance 
   origin = validatePoint(origin, tolerance);
   direction = validatePoint(direction, tolerance);
   const length = Math.hypot(direction.x, direction.y);
-  if (length < tolerance) throw new RangeError("A direção do raio não pode ser degenerada.");
+  if (length <= tolerance) throw new RangeError("A direção do raio não pode ser degenerada.");
   if (maxDistance !== Infinity &&
       (!Number.isFinite(maxDistance) || maxDistance <= 0)) {
     throw new RangeError("A distância máxima deve ser positiva.");
