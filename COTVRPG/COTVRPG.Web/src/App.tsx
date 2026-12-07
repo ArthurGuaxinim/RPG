@@ -9,6 +9,7 @@ import type { MapData, MapTokenData } from './canvas/CanvasMap'
 import type { MapLightData, MapWallData, MapFogAreaData } from './canvas/CanvasMap'
 import type { CameraState } from './canvas/camera'
 import { CharacterSheetModal, createDefaultSheetData } from './CharacterSheetModal'
+import { CallOfCthulhuSheetModal, createCocDefaultData } from './CallOfCthulhuSheetModal'
 import type { CharacterRollDetails, CharacterSheetData, ServerManagedHp } from './CharacterSheetModal'
 import { supabase } from './lib/supabase'
 import * as authApi from './lib/authApi'
@@ -30,6 +31,17 @@ type CharacterSheet = {
   id:string; campaignId:string; ownerUserId:string; templateId?:string;
   name:string; description:string; portraitUrl?:string; data:Record<string,any>;
   createdAt:string; updatedAt:string; template?:SheetTemplate
+}
+
+// Decide qual ficha renderizar. Prioriza o marcador salvo na própria ficha
+// (data.system), depois o sistema do modelo/template e, por fim, o sistema da
+// campanha — assim fichas antigas de campanhas de CoC passam a abrir na ficha
+// de Call of Cthulhu.
+function detectSheetSystem(character:{data?:CharacterSheetData;template?:{systemName?:string}}|null,campaign:{systemName?:string}|null):'coc'|'dnd5e' {
+  const explicit=String(character?.data?.system||'').toLowerCase()
+  if(explicit==='coc'||explicit==='dnd5e')return explicit
+  const label=`${character?.template?.systemName||''} ${campaign?.systemName||''}`.toLowerCase()
+  return /cthulhu|\bcoc\b/.test(label)?'coc':'dnd5e'
 }
 
 function mergeServerManagedHp(character:CharacterSheet,snapshot:ServerManagedHp):CharacterSheet {
@@ -941,7 +953,9 @@ function App() {
     const form=new FormData(event.currentTarget)
     const templateId=String(form.get('templateId')||'')
     const template=sheetTemplates.find(item=>item.id===templateId)
-    const data:Record<string,any>=createDefaultSheetData()
+    const systemLabel=`${template?.systemName||''} ${campaign.systemName||''}`.toLowerCase()
+    const isCoc=/cthulhu|\bcoc\b/.test(systemLabel)
+    const data:Record<string,any>=isCoc?createCocDefaultData():createDefaultSheetData()
     for(const section of template?.sections||[]) {
       for(const field of section.fields||[]) {
         data[field.key]=field.defaultValue??(field.type==='resource'?{current:0,max:0}:field.type==='boolean'?false:field.type==='integer'||field.type==='decimal'||field.type==='attribute'?Number(field.defaultValue||0):'')
@@ -1382,18 +1396,30 @@ function App() {
       {campaignEditOpen&&campaign&&<div className="modal-backdrop" onMouseDown={()=>setCampaignEditOpen(false)}><form className="modal" onMouseDown={event=>event.stopPropagation()} onSubmit={saveCampaign}><header><p>Campanha</p><h2>Editar campanha</h2></header><div className="grid"><Field label="Nome da campanha" name="name" defaultValue={campaign.name} required/><label className="field"><span>Sistema de RPG</span><select name="systemName" defaultValue={campaign.systemName}><option>D&D 5e</option><option>Call of Cthulhu</option><option>Tormenta20</option><option>Vampire</option><option>Personalizado</option></select></label><label className="field full"><span>Descrição</span><textarea name="description" defaultValue={campaign.description||''} maxLength={4000}/></label><Field label="URL da capa" name="coverUrl" defaultValue={campaign.coverUrl||''}/><label className="field"><span>Visibilidade</span><select name="privacy" defaultValue={campaign.privacy}><option value="private">Privada</option><option value="public">Pública</option></select></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>setCampaignEditOpen(false)}>Cancelar</button><button disabled={busy}>{busy?'Salvando...':'Salvar alterações'}</button></div></form></div>}
       {agendaOpen&&campaign&&<div className="modal-backdrop" onMouseDown={()=>setAgendaOpen(false)}><form className="modal schedule-modal" onMouseDown={event=>event.stopPropagation()} onSubmit={saveScheduleEvent}><input type="hidden" name="eventId" defaultValue=""/><header><p>Agenda</p><h2>Agendar sessão</h2></header><div className="grid"><Field label="Título opcional" name="title"/><Field label="Data e horário inicial" name="startsAt" type="datetime-local" required/><Field label="Data e horário de término" name="endsAt" type="datetime-local"/><label className="field full"><span>Descrição opcional</span><textarea name="description" maxLength={4000}/></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>setAgendaOpen(false)}>Cancelar</button><button disabled={busy}>{busy?'Salvando...':'Salvar evento'}</button></div></form></div>}
       {characterCreateOpen&&campaign&&<div className="modal-backdrop" onMouseDown={()=>setCharacterCreateOpen(false)}><form className="modal" onMouseDown={event=>event.stopPropagation()} onSubmit={createCharacter}><header><p>Campanha</p><h2>Novo personagem</h2></header><div className="grid"><Field label="Nome do personagem" name="name" required/><label className="field"><span>Modelo de ficha</span><select name="templateId" defaultValue={sheetTemplates[0]?.id||''}><option value="">Ficha personalizada</option>{sheetTemplates.map(template=><option key={template.id} value={template.id}>{template.systemName} — {template.name}</option>)}</select></label><Field label="URL do retrato" name="portraitUrl"/><label className="field full"><span>Descrição básica</span><textarea name="description" maxLength={4000}/></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>setCharacterCreateOpen(false)}>Cancelar</button><button disabled={busy}>{busy?'Criando...':'Criar personagem'}</button></div></form></div>}
-      {selectedCharacter&&campaign&&<CharacterSheetModal
-        character={selectedCharacter}
-        busy={busy}
-        canDelete={campaign.role==='owner'||selectedCharacter.ownerUserId===profile.id}
-        canManageDeathSaves={campaign.role==='owner'}
-        onClose={()=>setSelectedCharacter(null)}
-        onDelete={()=>deleteCharacter(selectedCharacter)}
-        onSave={saveCharacter}
-        onRoll={sendRollToChat}
-        floating={(view==='table'||isSheetPopup)&&sheetDisplayMode==='floating'}
-        campaignId={campaign.id}
-      />}
+      {selectedCharacter&&campaign&&(detectSheetSystem(selectedCharacter,campaign)==='coc'
+        ?<CallOfCthulhuSheetModal
+          character={selectedCharacter}
+          busy={busy}
+          canDelete={campaign.role==='owner'||selectedCharacter.ownerUserId===profile.id}
+          onClose={()=>setSelectedCharacter(null)}
+          onDelete={()=>deleteCharacter(selectedCharacter)}
+          onSave={saveCharacter}
+          onRoll={sendRollToChat}
+          floating={(view==='table'||isSheetPopup)&&sheetDisplayMode==='floating'}
+          campaignId={campaign.id}
+        />
+        :<CharacterSheetModal
+          character={selectedCharacter}
+          busy={busy}
+          canDelete={campaign.role==='owner'||selectedCharacter.ownerUserId===profile.id}
+          canManageDeathSaves={campaign.role==='owner'}
+          onClose={()=>setSelectedCharacter(null)}
+          onDelete={()=>deleteCharacter(selectedCharacter)}
+          onSave={saveCharacter}
+          onRoll={sendRollToChat}
+          floating={(view==='table'||isSheetPopup)&&sheetDisplayMode==='floating'}
+          campaignId={campaign.id}
+        />)}
       {mapManagerOpen&&campaign&&<div className="modal-backdrop" onMouseDown={()=>setMapManagerOpen(false)}>
         <div className="modal map-modal" onMouseDown={event=>event.stopPropagation()}>
           <header><p>Campanha</p><h2>Mapas</h2></header>

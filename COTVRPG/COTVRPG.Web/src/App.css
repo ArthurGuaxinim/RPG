@@ -722,3 +722,182 @@
 .attack-card-summary{padding:1px 8px 5px;font-size:10px;color:#6a6350;font-style:italic}
 .attack-computed-hint{margin:2px 0 5px;font-size:10px;color:#6a6350}
 .attack-computed-hint strong{color:#393426}
+
+/* ============ Ficha de Call of Cthulhu 7e — tema Roll20 (verde/ouro) ============ */
+.sheet-modal.coc-sheet{display:flex;flex-direction:column;background:#0b140e;color:#e9e4d2;border:2px solid #243425;box-shadow:0 24px 70px rgba(0,0,0,.8)}
+.coc-sheet input,.coc-sheet textarea,.coc-sheet select{color:#f2ecd6;background:#12201590;border:1px solid #39503b;border-radius:3px;font-family:inherit}
+.coc-sheet input:focus,.coc-sheet textarea:focus{outline:1px solid #c9a84a;border-color:#c9a84a}
+.coc-sheet ::placeholder{color:#7f8c7a}
+.coc-sheet h3,.coc-sheet h4{color:#d8bd6a}
+
+/* Barra de opções de rolagem */
+.coc-rolloptions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#06100a;border-bottom:1px solid #243425;min-height:40px}
+.coc-ro-cluster{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.coc-ro-title{font-size:9px;text-transform:uppercase;letter-spacing:.14em;font-weight:800;color:#8a9684}
+.coc-seg{display:inline-flex;border:1px solid #3c5540;border-radius:4px;overflow:hidden}
+.coc-seg button{height:24px!important;padding:0 11px!important;font-size:10px!important;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border:0!important;border-right:1px solid #2b3d2d!important;background:#101c13!important;color:#cdd4c4!important;border-radius:0!important}
+.coc-seg button:last-child{border-right:0!important}
+.coc-seg button.active{background:linear-gradient(#e8cd74,#c9a84a)!important;color:#20160a!important}
+.coc-seg button:hover:not(.active){background:#17271a!important}
+.coc-seg-dice button.active{background:linear-gradient(#9fb892,#6f8c66)!important;color:#0d150a!important}
+.coc-switch{display:inline-flex!important;align-items:center;gap:6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#cdd4c4;font-weight:700}
+.coc-switch span{display:inline!important;font-size:10px!important;color:#cdd4c4!important}
+.coc-switch input{width:14px;height:14px}
+
+/* Faixa de cabeçalho */
+.coc-band{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px;background:linear-gradient(120deg,#0c2416,#123d22 55%,#0c2416);border-bottom:2px solid #c9a84a44}
+.coc-logo{display:flex;flex-direction:column;line-height:.92;font-family:Georgia,'Times New Roman',serif;color:#efe7cf;text-shadow:0 1px 2px #000}
+.coc-logo span:first-child{font-size:15px;letter-spacing:.18em}
+.coc-logo span:last-child{font-size:26px;letter-spacing:.06em;font-weight:700}
+.coc-band-fields{display:flex;flex-direction:column;gap:6px;min-width:0}
+.coc-band-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
+.coc-band-sub{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.coc-band label{display:flex;flex-direction:column;gap:2px;min-width:0}
+.coc-band label span{font-size:8px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#b9c4ad}
+.coc-band input{height:26px;padding:0 6px;background:#0a1a0f90;border-color:#355138}
+.coc-band-name input{height:30px;font-size:18px;font-weight:700;color:#f6eecb}
+.coc-window-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.coc-window-controls .roll-feedback{max-width:220px;font-size:10px;color:#d8bd6a;white-space:normal}
+.coc-window-controls button{height:26px!important;padding:0 10px!important;font-size:11px!important;border-radius:4px!important;border:1px solid #3c5540!important;background:#12221590!important;color:#e9e4d2!important}
+.coc-window-controls .sheet-save{background:linear-gradient(#e8cd74,#c9a84a)!important;color:#20160a!important;border-color:#c9a84a!important;font-weight:800}
+.coc-window-controls .sheet-delete{color:#e2a3a3!important;border-color:#6d3a3a!important}
+.coc-window-controls .sheet-save-state{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#8a9684}
+.coc-window-controls .sheet-save-state.saving{color:#d8bd6a}
+.coc-window-controls .sheet-save-state.error{color:#e2a3a3}
+
+/* Características */
+.coc-char-strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;padding:10px 14px;background:#081109}
+@media(max-width:820px){.coc-char-strip{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.coc-char-box{display:flex;flex-direction:column;align-items:center;border:1px solid #39503b;border-radius:5px;background:linear-gradient(#0f1d12,#0a160d);overflow:hidden}
+.coc-char-roll{width:100%;border:0!important;background:#0c1a0f!important;color:#d8bd6a!important;padding:4px 2px!important;cursor:pointer;border-bottom:1px solid #39503b!important}
+.coc-char-roll:hover{background:#13271791!important}
+.coc-char-label{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.coc-char-val{font-size:22px;font-weight:800;color:#f4edcd;padding:3px 0}
+.coc-char-input{width:70%;height:30px!important;margin:3px 0;text-align:center;font-size:19px!important;font-weight:800;background:#0a1a0f!important}
+.coc-char-halves{font-size:9px;color:#90a089;padding-bottom:3px}
+.coc-char-luck{border-color:#c9a84a66}
+.coc-char-luck .coc-char-roll{color:#e8cd74!important}
+
+/* PV / Sanidade / PM */
+.coc-vitals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 14px 10px;background:#081109}
+@media(max-width:700px){.coc-vitals{grid-template-columns:minmax(0,1fr)}}
+.coc-vital{border:1px solid #39503b;border-radius:5px;background:linear-gradient(#0f1d12,#0a160d);padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+.coc-vital-san{border-color:#8d5a7d66}
+.coc-vital-label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#b9c4ad;text-align:center}
+.coc-vital-value{display:flex;align-items:center;justify-content:center;gap:6px}
+.coc-vital-value input{width:52px;height:34px;text-align:center;font-size:22px!important;font-weight:800;background:#0a1a0f!important}
+.coc-vital-value em{font-size:20px;color:#6f7c69;font-style:normal}
+.coc-vital-value strong{font-size:22px;color:#f4edcd;min-width:36px;text-align:center}
+.coc-vital-flags{display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:center}
+.coc-vital-flags label{display:flex;align-items:center;gap:4px;font-size:9px;color:#cdd4c4;font-weight:600}
+.coc-vital-flags input{width:12px;height:12px}
+.coc-vital-extra{display:flex;justify-content:space-around;gap:6px;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#90a089}
+.coc-vital-extra strong{display:block;font-size:14px;color:#f4edcd;text-align:center}
+
+/* Abas */
+.coc-tabs{display:flex;gap:4px;padding:0 14px;background:#06100a;border-top:1px solid #243425;border-bottom:2px solid #c9a84a33}
+.coc-tabs button{height:36px!important;padding:0 16px!important;border:0!important;background:transparent!important;color:#aeb8a4!important;font-size:12px!important;font-weight:800;text-transform:uppercase;letter-spacing:.08em;border-radius:0!important;border-bottom:3px solid transparent!important}
+.coc-tabs button:hover{color:#e8e4d2!important}
+.coc-tabs button.active{color:#e8cd74!important;border-bottom-color:#c9a84a!important}
+
+/* Conteúdo com rolagem */
+.coc-tab-content{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+.coc-section{border:1px solid #2c3f2e;border-radius:6px;background:#0d1a1070;padding:10px 12px;margin-bottom:12px}
+.coc-section-title{margin:0 0 8px;text-align:center;color:#e8cd74;text-transform:uppercase;letter-spacing:.1em;font-size:13px;border-bottom:1px solid #c9a84a33;padding-bottom:6px}
+.coc-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.coc-section-head .coc-section-title{margin:0;border:0;flex:1;text-align:left}
+.coc-add-btn,.coc-add-skill button,.coc-editor-actions button,.coc-spell-actions button,.coc-weapon-actions button:first-child{height:26px!important;padding:0 10px!important;font-size:11px!important;border-radius:4px!important;border:1px solid #3c5540!important;background:#14241790!important;color:#e9e4d2!important}
+.coc-add-btn:hover{border-color:#c9a84a!important;color:#e8cd74!important}
+.coc-muted{color:#7f8c7a;font-size:11px;text-align:center;padding:6px}
+
+/* Perícias */
+.coc-skills-page{display:flex;flex-direction:column;gap:14px}
+.coc-skills-general .coc-section-title{margin-bottom:10px}
+/* Grupos de especialização (estilo Roll20): Arte/Ofício, Lutar, Armas de Fogo... */
+.coc-cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.coc-cat-box{border:1px solid #2c3f2e;border-radius:6px;background:#0d1a1070;padding:6px 10px 9px}
+.coc-cat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px dotted #c9a84a55;margin-bottom:5px;padding-bottom:4px}
+.coc-cat-head h4{margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#e8cd74}
+.coc-cat-add{width:20px!important;height:20px!important;padding:0!important;border-radius:50%!important;border:1px solid #3c5540!important;background:#14241790!important;color:#e8cd74!important;font-size:14px!important;line-height:1!important;display:flex!important;align-items:center;justify-content:center}
+.coc-cat-add:hover{border-color:#c9a84a!important;background:#1d3322!important}
+.coc-cat-rows{display:flex;flex-direction:column}
+.coc-skill-name-input{flex:1;min-width:0;height:20px!important;font-size:11px!important;background:#0a1a0f!important;padding:0 6px!important}
+.coc-skills-columns{column-count:3;column-gap:22px}
+@media(max-width:820px){.coc-skills-columns{column-count:2}}
+@media(max-width:520px){.coc-skills-columns{column-count:1}}
+.coc-skill-row{display:flex;align-items:center;gap:7px;height:24px;border-bottom:1px solid #ffffff10;break-inside:avoid}
+.coc-skill-check{width:13px;height:13px;flex:0 0 auto;accent-color:#c9a84a}
+.coc-skill-name-btn{flex:1;min-width:0;height:22px!important;border:0!important;background:transparent!important;color:#e4e0cf!important;text-align:left!important;padding:0!important;font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.coc-skill-name-btn:hover{color:#e8cd74!important}
+.coc-skill-value{flex:0 0 auto;min-width:26px;text-align:right;font-size:13px;font-weight:800;color:#e8cd74}
+.coc-skill-value-input{flex:0 0 auto;width:38px;height:19px!important;text-align:center;font-size:11px!important;font-weight:700;background:#0a1a0f!important}
+.coc-skill-delete,.coc-weapon-actions .coc-skill-delete{flex:0 0 auto;width:18px!important;height:18px!important;padding:0!important;border-radius:50%!important;font-size:10px!important;line-height:1!important;display:flex!important;align-items:center;justify-content:center;background:#241314!important;border:1px solid #7a4040!important;color:#e2a3a3!important}
+.coc-skill-delete:hover{background:#7a4040!important;color:#fff!important}
+.coc-add-skill{display:flex;gap:6px;margin-top:12px;max-width:520px}
+.coc-add-skill input{flex:1;height:28px;padding:0 8px}
+
+/* Combate */
+.coc-combat-skill-row{display:flex;flex-wrap:wrap;gap:8px}
+.coc-combat-chip-wrap{display:flex;flex-direction:column;gap:3px}
+.coc-combat-chip-edit{display:flex;align-items:center;gap:4px;justify-content:center}
+.coc-combat-chip-edit input{width:50px;height:20px!important;text-align:center;font-size:11px!important;font-weight:700;background:#0a1a0f!important}
+.coc-add-combat{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.coc-add-combat input{flex:1;min-width:220px;height:28px;padding:0 8px}
+.coc-add-combat select{height:28px;padding:0 6px}
+.coc-combat-chip{display:flex!important;flex-direction:column;align-items:center;gap:1px;min-width:130px;border:1px solid #3c5540!important;border-radius:6px!important;background:linear-gradient(#10211490,#0b170e90)!important;color:#e9e4d2!important;padding:7px 10px!important;cursor:pointer}
+.coc-combat-chip:hover{border-color:#c9a84a!important}
+.coc-combat-chip strong{font-size:17px;color:#e8cd74}
+.coc-combat-chip span{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#b9c4ad;text-align:center}
+.coc-combat-chip small{font-size:9px;color:#8a9684}
+.coc-weapon-heading,.coc-weapon-row{display:grid;grid-template-columns:minmax(0,2fr) 42px minmax(0,1.3fr) minmax(0,1.1fr) 40px 46px 46px 84px;gap:5px;align-items:center}
+.coc-weapon-heading{font-size:8px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#8a9684;border-bottom:1px solid #c9a84a33;padding-bottom:4px;margin-top:4px}
+.coc-weapon-row{min-height:26px;border-bottom:1px solid #ffffff10;font-size:11px;color:#dcd8c6}
+.coc-weapon-row>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.coc-weapon-roll,.coc-weapon-damage{border:0!important;background:transparent!important;text-align:left!important;padding:0!important;font-size:11px!important;font-weight:700;cursor:pointer;height:24px!important}
+.coc-weapon-roll{color:#e4e0cf!important}
+.coc-weapon-roll:hover{color:#e8cd74!important}
+.coc-weapon-damage{color:#cdb0b0!important;text-decoration:underline dotted}
+.coc-weapon-damage:hover{color:#e8cd74!important}
+.coc-weapon-actions{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+
+/* Editores */
+.coc-editor{border:1px solid #c9a84a55;border-radius:6px;background:#0a1710;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.coc-editor-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.coc-editor-row:has(>label:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.coc-editor label,.coc-editor-full{display:flex;flex-direction:column;gap:3px}
+.coc-editor label span,.coc-editor-full span{font-size:8px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:#b9c4ad}
+.coc-editor input{height:28px;padding:0 7px}
+.coc-editor-full textarea{min-height:70px;padding:6px 7px}
+.coc-editor-actions{display:flex;gap:8px;justify-content:flex-end}
+.coc-editor-actions .primary{background:linear-gradient(#e8cd74,#c9a84a)!important;color:#20160a!important;border-color:#c9a84a!important;font-weight:800}
+
+/* Magias */
+.coc-spell-row{border:1px solid #2c3f2e;border-radius:5px;background:#0c190f70;padding:7px 10px;margin-bottom:7px}
+.coc-spell-send{border:0!important;background:transparent!important;color:#e8cd74!important;text-align:left!important;padding:0!important;display:flex;align-items:baseline;gap:8px;cursor:pointer}
+.coc-spell-send strong{font-size:13px}
+.coc-spell-send small{color:#90a089;font-size:10px}
+.coc-spell-row p{margin:4px 0 6px;font-size:11px;color:#cdd4c4;white-space:pre-wrap}
+.coc-spell-actions{display:flex;gap:6px;justify-content:flex-end}
+
+/* Posses */
+.coc-gear-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 22px;gap:6px;align-items:center;margin-bottom:5px}
+.coc-gear-row input{height:26px;padding:0 7px}
+.coc-cash-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.coc-cash-row label{display:flex;flex-direction:column;gap:3px}
+.coc-cash-row span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#b9c4ad}
+.coc-cash-row input{height:28px;padding:0 8px;font-size:13px}
+
+/* Histórico */
+.coc-bio{display:flex;flex-direction:column;gap:12px}
+.coc-bio-portrait{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.coc-portrait-img{width:150px;height:180px;border:1px solid #3c5540;border-radius:6px;overflow:hidden;background:#0a1710;display:flex;align-items:center;justify-content:center;color:#7f8c7a;font-size:11px;text-align:center}
+.coc-portrait-img img{width:100%;height:100%;object-fit:cover}
+.coc-portrait-url{display:flex;flex-direction:column;gap:3px;flex:1;min-width:200px}
+.coc-portrait-url span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#b9c4ad}
+.coc-portrait-url input{height:28px;padding:0 8px}
+.coc-bio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.coc-bio-grid{grid-template-columns:minmax(0,1fr)}}
+.coc-writing-box{display:flex;flex-direction:column;gap:3px}
+.coc-writing-box span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#b9c4ad}
+.coc-writing-box textarea{min-height:70px;padding:6px 8px;resize:vertical}
+
