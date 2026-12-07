@@ -1,0 +1,60 @@
+name: CartographicCore integration checks
+
+on:
+  push:
+    branches:
+      - main
+      - 'audit/**'
+    paths:
+      - 'CartographicCore/**'
+      - 'CriadorDeMapas/wwwroot/src/geometry.js'
+      - 'CriadorDeMapas/wwwroot/vendor/cartographic-core/**'
+      - 'COTVRPG/COTVRPG.Web/**'
+      - '.github/workflows/cartographic-core-checks.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CartographicCore/**'
+      - 'CriadorDeMapas/wwwroot/src/geometry.js'
+      - 'CriadorDeMapas/wwwroot/vendor/cartographic-core/**'
+      - 'COTVRPG/COTVRPG.Web/**'
+      - '.github/workflows/cartographic-core-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  core-and-atlas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test CartographicCore and ATLAS vendor synchronization
+        working-directory: CartographicCore
+        run: npm test
+      - name: Check ATLAS ES modules syntax
+        run: |
+          node --check CriadorDeMapas/wwwroot/src/geometry.js
+          node --check CriadorDeMapas/wwwroot/vendor/cartographic-core/index.js
+          node --check CriadorDeMapas/wwwroot/vendor/cartographic-core/geometry.js
+          node --check CriadorDeMapas/wwwroot/vendor/cartographic-core/angular-index.js
+          node --check CriadorDeMapas/wwwroot/vendor/cartographic-core/visibility.js
+          node --check CriadorDeMapas/wwwroot/vendor/cartographic-core/cache.js
+
+  cotv-build-and-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: COTVRPG/COTVRPG.Web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: COTVRPG/COTVRPG.Web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
