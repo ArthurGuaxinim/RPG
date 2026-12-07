@@ -25,8 +25,9 @@ export function pointDistance(a, b) {
 }
 
 export function normalizeAngle(angle) {
+  if (!Number.isFinite(angle)) throw new TypeError("Ângulo geométrico inválido.");
   const tau = Math.PI * 2;
-  return (angle + tau) % tau;
+  return ((angle % tau) + tau) % tau;
 }
 
 export function segmentIntersection(origin, direction, a, b, tolerance = DEFAULT_TOLERANCE) {
