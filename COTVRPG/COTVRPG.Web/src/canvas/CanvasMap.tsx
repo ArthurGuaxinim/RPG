@@ -91,6 +91,32 @@ export type MapFogAreaData = {
   updatedAt: string
 }
 
+function buildVisionOcclusionSegments(walls: MapWallData[]) {
+  const segments: { a: { x: number; y: number }; b: { x: number; y: number } }[] = []
+  for (const wall of walls) {
+    if (!wall.blocksVision) continue
+    const dx = wall.x2 - wall.x1
+    const dy = wall.y2 - wall.y1
+    const length = Math.hypot(dx, dy)
+    if (!Number.isFinite(length) || length <= 1e-8) continue
+    const thickness = Number.isFinite(wall.thickness) && wall.thickness > 0
+      ? wall.thickness
+      : 1
+    const offsetX = -dy / length * thickness / 2
+    const offsetY = dx / length * thickness / 2
+    const corners = [
+      { x: wall.x1 + offsetX, y: wall.y1 + offsetY },
+      { x: wall.x2 + offsetX, y: wall.y2 + offsetY },
+      { x: wall.x2 - offsetX, y: wall.y2 - offsetY },
+      { x: wall.x1 - offsetX, y: wall.y1 - offsetY }
+    ]
+    for (let index = 0; index < corners.length; index++) {
+      segments.push({ a: corners[index], b: corners[(index + 1) % corners.length] })
+    }
+  }
+  return segments
+}
+
 type Props = {
   map: MapData
   readOnlyControls: boolean
@@ -125,6 +151,7 @@ export function CanvasMap({
   const drawRef = useRef<() => void>(() => {})
   const imageRef = useRef<HTMLImageElement | null>(null)
   const tokenImagesRef = useRef(new Map<string, HTMLImageElement>())
+  const visionCacheRef = useRef(new Map<string, { signature: string; polygon: { x: number; y: number; angle: number }[] }>())
   const cameraRef = useRef<CameraState>({ x: 0, y: 0, zoom: 1 })
   const dragRef = useRef<
     | { kind: 'camera'; pointerId: number; x: number; y: number; camera: CameraState }
@@ -330,28 +357,36 @@ export function CanvasMap({
 
         // Visão dinâmica: o núcleo calcula o contorno geométrico, enquanto o
         // Canvas continua responsável por compor a névoa e desenhar os tokens.
-        const visionSegments = walls
+        const visionSegments = buildVisionOcclusionSegments(walls)
+        const wallSignature = walls
           .filter(wall => wall.blocksVision)
-          .map(wall => ({
-            a: { x: wall.x1, y: wall.y1 },
-            b: { x: wall.x2, y: wall.y2 }
-          }))
+          .map(wall => `${wall.id}:${wall.version}:${wall.x1},${wall.y1},${wall.x2},${wall.y2},${wall.thickness}`)
+          .join('|')
         for (const token of tokens) {
           const controlledByCurrentUser = token.controllerUserId === currentUserId
           if (!token.visionEnabled || (!readOnlyControls && !controlledByCurrentUser) ||
               !Number.isFinite(token.visionRange) || token.visionRange <= 0) continue
-          const origin = { x: token.x, y: token.y }
-          const angularIndex = visionSegments.length
-            ? createAngularSegmentQuery(visionSegments, origin)
-            : null
-          const polygon = visibilityPolygon(origin, token.visionRange, visionSegments, {
-            samplesPerCircle: 64,
-            ...(angularIndex ? {
-              visitSegmentsForRay: (_direction, visitSegment, angle) => {
-                angularIndex.visit(angle, visitSegment)
-              }
-            } : {})
-          })
+          const signature = `${wallSignature}|${token.x},${token.y},${token.visionRange}`
+          const cached = visionCacheRef.current.get(token.id)
+          let polygon = cached?.signature === signature ? cached.polygon : null
+          if (!polygon) {
+            const origin = { x: token.x, y: token.y }
+            const angularIndex = visionSegments.length
+              ? createAngularSegmentQuery(visionSegments, origin)
+              : null
+            polygon = visibilityPolygon(origin, token.visionRange, visionSegments, {
+              samplesPerCircle: 64,
+              ...(angularIndex ? {
+                visitSegmentsForRay: (_direction, visitSegment, angle) => {
+                  angularIndex.visit(angle, visitSegment)
+                }
+              } : {})
+            })
+            visionCacheRef.current.set(token.id, { signature, polygon })
+            if (visionCacheRef.current.size > 128) {
+              visionCacheRef.current.delete(visionCacheRef.current.keys().next().value!)
+            }
+          }
           if (polygon.length < 3) continue
           context.beginPath()
           context.moveTo(polygon[0].x, polygon[0].y)
