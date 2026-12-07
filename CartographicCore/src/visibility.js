@@ -5,6 +5,9 @@ export function visibilityPolygon(origin, radius, segments, options = {}) {
     throw new TypeError("Origem de visibilidade inválida.");
   }
   if (!Number.isFinite(radius) || radius <= 0) return [];
+  if (options.visitSegmentsForRay != null && typeof options.visitSegmentsForRay !== "function") {
+    throw new TypeError("visitSegmentsForRay deve ser uma função.");
+  }
   const samplesPerCircle = Number.isInteger(options.samplesPerCircle)
     ? options.samplesPerCircle
     : 60;
