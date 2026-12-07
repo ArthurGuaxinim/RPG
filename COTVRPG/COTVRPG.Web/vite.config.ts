@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -8,6 +9,11 @@ import { defineConfig } from 'vite'
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/RPG/' : '/',
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@cotvrpg/cartographic-core': fileURLToPath(new URL('../../CartographicCore/src/index.js', import.meta.url)),
+    },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
