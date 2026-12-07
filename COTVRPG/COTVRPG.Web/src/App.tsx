@@ -311,6 +311,27 @@ function App() {
     return ()=>sub.subscription.unsubscribe()
   },[])
 
+  useEffect(()=>{
+    if(isSheetPopup || typeof BroadcastChannel==='undefined')return
+    const channel=new BroadcastChannel('cotvrpg-sheet-sync')
+    channel.onmessage=event=>{
+      const payload=event.data||{}
+      const incoming=payload.character as CharacterSheet|undefined
+      if(payload.type==='saved'&&incoming){
+        setCharacterSheets(items=>items.map(item=>item.id===incoming.id?incoming:item))
+        setSelectedCharacter(current=>{
+          if(!current||current.id!==incoming.id)return current
+          return Date.parse(incoming.updatedAt)>Date.parse(current.updatedAt)?incoming:current
+        })
+      }
+      if(payload.type==='deleted'&&payload.characterId){
+        setCharacterSheets(items=>items.filter(item=>item.id!==payload.characterId))
+        setSelectedCharacter(current=>current?.id===payload.characterId?null:current)
+      }
+    }
+    return ()=>channel.close()
+  },[isSheetPopup])
+
 
 
   // Envolve uma ação de auth do Supabase com os estados de busy/erro/mensagem.
@@ -1011,6 +1032,11 @@ function App() {
       })
       setCharacterSheets(items=>items.map(item=>item.id===updated.id?updated:item))
       setSelectedCharacter(updated)
+      if(typeof BroadcastChannel!=='undefined'){
+        const channel=new BroadcastChannel('cotvrpg-sheet-sync')
+        channel.postMessage({type:'saved',character:updated})
+        channel.close()
+      }
       setMessage('Ficha salva')
       return {ok:true,updatedAt:updated.updatedAt}
     }catch(e){
@@ -1038,6 +1064,11 @@ function App() {
       await api(`/campaigns/${campaign.id}/characters/${character.id}`,'DELETE')
       setCharacterSheets(items=>items.filter(item=>item.id!==character.id))
       setSelectedCharacter(current=>current?.id===character.id?null:current)
+      if(typeof BroadcastChannel!=='undefined'){
+        const channel=new BroadcastChannel('cotvrpg-sheet-sync')
+        channel.postMessage({type:'deleted',characterId:character.id})
+        channel.close()
+      }
       setMessage('Personagem excluído')
     }catch(e){setError(e instanceof Error?e.message:'Erro ao excluir personagem')}
   }
