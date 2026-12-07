@@ -44,7 +44,7 @@ export function StandaloneCharacterSheet({ campaignId, characterId }: Props) {
   useEffect(() => {
     let cancelled = false
     const channel = typeof BroadcastChannel !== 'undefined'
-      ? new BroadcastChannel(`cotvrpg-sheet-${characterId}`)
+      ? new BroadcastChannel(`cotvrpg-sheet-sync`)
       : null
     if (channel) channel.onmessage = event => {
       const incoming = event.data?.character as Character | undefined
@@ -86,7 +86,7 @@ export function StandaloneCharacterSheet({ campaignId, characterId }: Props) {
       }) as Character
       setCharacter(updated)
       if (typeof BroadcastChannel !== 'undefined') {
-        const channel = new BroadcastChannel(`cotvrpg-sheet-${characterId}`)
+        const channel = new BroadcastChannel(`cotvrpg-sheet-sync`)
         channel.postMessage({ type: 'saved', character: updated })
         channel.close()
       }
@@ -122,7 +122,7 @@ export function StandaloneCharacterSheet({ campaignId, characterId }: Props) {
     try {
       await supaApi(`/campaigns/${campaignId}/characters/${characterId}`, 'DELETE')
       if (typeof BroadcastChannel !== 'undefined') {
-        const channel = new BroadcastChannel(`cotvrpg-sheet-${characterId}`)
+        const channel = new BroadcastChannel(`cotvrpg-sheet-sync`)
         channel.postMessage({ type: 'deleted', characterId })
         channel.close()
       }
