@@ -246,15 +246,17 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
       return getCampaignDetail(id, userId)
     }
     if (m === 'POST' && seg[2] === 'archive') {
-      check(await supabase.from('campaigns').update({
+      const archived = check(await supabase.from('campaigns').update({
         status: 'ended', ended_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq('id', id), 'Erro ao arquivar campanha')
+      }).eq('id', id).select('id').maybeSingle(), 'Erro ao arquivar campanha')
+      if (!archived) fail('Campanha não encontrada ou você não tem permissão para arquivá-la.')
       return { message: 'Campanha arquivada.' }
     }
     if (m === 'POST' && seg[2] === 'restore') {
-      check(await supabase.from('campaigns').update({
+      const restored = check(await supabase.from('campaigns').update({
         status: 'active', ended_at: null, updated_at: new Date().toISOString(),
-      }).eq('id', id), 'Erro ao restaurar campanha')
+      }).eq('id', id).select('id').maybeSingle(), 'Erro ao restaurar campanha')
+      if (!restored) fail('Campanha não encontrada ou você não tem permissão para restaurá-la.')
       return { message: 'Campanha restaurada.' }
     }
     if (m === 'DELETE' && seg.length === 2) {
