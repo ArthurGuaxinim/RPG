@@ -136,3 +136,39 @@ Permissões distinguem dono, mestre, jogador e espectador. Presença e operaçõ
 5. 8.4 — Referências de assets e tokens.
 6. 8.5 — Renderização na mesa virtual.
 7. 8.6 — Sincronização multiplayer opcional.
+
+
+## Núcleo geométrico compartilhado — CartographicCore
+
+O CartographicCore é uma biblioteca matemática independente compartilhada entre ATLAS e COTV RPG. Ele não substitui o formato de intercâmbio de mapas nem o renderer.
+
+### Responsabilidades
+
+- Receber segmentos neutros `{ a: { x, y }, b: { x, y } }`.
+- Calcular interseções de raios, distância até obstáculos, índice angular e polígono de visibilidade.
+- Expor cache LRU opcional com limites explícitos.
+
+A biblioteca não recebe tipos de objetos, IDs de campanha, permissões, usuários, tokens ou dados de persistência. Cada consumidor converte suas próprias paredes/obstáculos para o formato neutro.
+
+### ATLAS
+
+A fonte oficial está em `CartographicCore/src`. Como o ATLAS é servido localmente como aplicação estática, os módulos são espelhados em `CriadorDeMapas/wwwroot/vendor/cartographic-core`.
+
+- Atualização: `npm run sync:atlas` na pasta `CartographicCore`.
+- Verificação: `npm test` inclui teste de sincronização byte a byte.
+- `wwwroot/src/geometry.js` funciona como adaptador para manter as assinaturas usadas pelo renderer atual.
+
+A integração não substitui Canvas 2D, geometria de paredes, topologia, ferramentas, histórico, persistência ou formatos de projeto.
+
+### COTV RPG
+
+O frontend React resolve o alias `@cotvrpg/cartographic-core` para a fonte do pacote no monorepositório. O `CanvasMap` usa `visibilityPolygon` para revelar dinamicamente a névoa a partir de tokens com visão habilitada, recortando o alcance por paredes com `blocksVision`.
+
+O Canvas continua desenhando a cena. O núcleo apenas calcula a geometria. Esta integração visual não é uma fronteira de segurança: a autorização de leitura de tokens, paredes, luzes e áreas de névoa continua sendo responsabilidade das políticas do backend/banco.
+
+### Limites preservados
+
+- O formato `.atlas.json` continua autoritativo para edição no ATLAS.
+- O pacote `.atlas-map.zip` v1 continua sendo a exportação raster compatível.
+- O contrato estrutural `atlas.rpg-map` continua sendo uma etapa própria, versionada.
+- A mesa COTV mantém seu estado de campanha e não escreve de volta no projeto local do ATLAS.
