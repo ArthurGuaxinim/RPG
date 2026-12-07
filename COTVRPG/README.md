@@ -231,3 +231,9 @@ Pare a API, copie o arquivo `cotvrpg.db` e os arquivos `-shm`/`-wal` para uma pa
 - O rate limiting atual e em memoria e reinicia quando o processo reinicia.
 #   R P G  
  
+
+## CartographicCore compartilhado
+
+O frontend resolve `@cotvrpg/cartographic-core` no build do monorepositório para `CartographicCore/src/index.js`. O núcleo é responsável por cálculos puros de interseção e visibilidade; o Canvas do COTV continua responsável pela renderização e a aplicação continua responsável por permissões e estado.
+
+O `CanvasMap` usa o polígono de visibilidade para recortar a névoa de guerra a partir de tokens com visão habilitada, respeitando segmentos de paredes marcados como bloqueadores de visão. Isso é um efeito visual no cliente, não um controle de autorização: as políticas de acesso a tokens, paredes, luzes e áreas de névoa devem continuar aplicadas no backend/banco.
