@@ -985,10 +985,12 @@ function App() {
     if(!confirm('Última confirmação: deseja realmente apagar esta campanha e seus dados?'))return
     setBusy(true)
     try{
-      await api(`/campaigns/${campaign.id}`,'DELETE')
+      const result=await api(`/campaigns/${campaign.id}`,'DELETE')
       setCampaign(null);setSelectedCharacter(null);setView('lobby')
       await refreshLobby()
-      setMessage('Campanha excluída definitivamente.')
+      setMessage(result?.storageCleanupPending
+        ? 'Campanha excluída, mas alguns arquivos de mídia não puderam ser removidos do armazenamento.'
+        : 'Campanha excluída definitivamente.')
     }catch(e){setError(e instanceof Error?e.message:'Erro ao excluir campanha')}
     finally{setBusy(false)}
   }
