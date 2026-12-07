@@ -1,52 +1,41 @@
 # Cartographic Core
 
-Núcleo geométrico puro extraído dos algoritmos do ATLAS para posterior uso por ATLAS e COTV RPG.
+Núcleo geométrico puro compartilhado por ATLAS e COTV RPG. Ele contém apenas matemática de segmentos, raycasting, polígonos de visibilidade, índice angular e cache LRU limitado.
 
-Este diretório não depende de React, ASP.NET, EF Core, SQLite, SignalR, Canvas, DOM ou projetos externos.
+Não depende de React, ASP.NET, EF Core, SQLite, Supabase, SignalR, Canvas, DOM, renderer, banco de dados ou formatos de arquivo de qualquer aplicação.
 
-## API
+## API pública
 
-```js
-normalizeSegments(segments)
-segmentIntersection(origin, direction, a, b, tolerance?)
-nearestRayIntersection(origin, direction, segments, maxDistance?)
-createAngularSegmentQuery(segments, origin, binCount?)
-visibilityPolygon(origin, radius, segments, options?)
-createGeometryCache(options?)
-```
+- `normalizeSegments(segments)`
+- `segmentIntersection(origin, direction, a, b, tolerance?)`
+- `nearestRayIntersection(origin, direction, segments, maxDistance?, tolerance?)`
+- `createAngularSegmentQuery(segments, origin, binCount?)`
+- `visibilityPolygon(origin, radius, segments, options?)`
+- `createGeometryCache(options?)`
 
-## Formato neutro
+Segmentos usam o formato neutro:
 
 ```js
-{
-  a: { x: number, y: number },
-  b: { x: number, y: number }
-}
+{ a: { x: number, y: number }, b: { x: number, y: number } }
 ```
 
-Coordenadas são números em unidades do mapa. Identificadores e propriedades de bloqueio não fazem parte do núcleo.
+As coordenadas são unidades do mapa. Identificadores, propriedades de bloqueio, campanhas, tokens e permissões permanecem nas aplicações consumidoras.
 
-## Tolerâncias
+## Integração
 
-Interseções usam `1e-10` por padrão. Visibilidade usa o epsilon angular existente no ATLAS:
+- **ATLAS:** consome os módulos espelhados em `CriadorDeMapas/wwwroot/vendor/cartographic-core`. A fonte oficial continua em `CartographicCore/src`. Sincronize com `npm run sync:atlas`; o teste de distribuição detecta cópias divergentes.
+- **COTV RPG:** o Vite resolve `@cotvrpg/cartographic-core` diretamente para `CartographicCore/src/index.js` no monorepositório. A tipagem TypeScript fica no frontend do COTV.
 
-`epsilon = min(0.005, max(0.0001, 0.35 / radius))`.
+O núcleo não substitui o renderer Canvas 2D nem o contrato de exportação/importação `.atlas-map.zip` ou o futuro contrato estrutural `atlas.rpg-map`.
 
-## Cache
+## Testes e benchmark
 
-LRU simples com limites de entradas e bytes estimados. Itens maiores que o limite não são armazenados. Geometria alterada exige nova chave ou invalidação explícita.
-
-## Testes
+Na pasta `CartographicCore`:
 
 ```powershell
-Set-Location D:\CartographicCore
-node --test test/*.test.js
+npm test
+npm run sync:atlas
+npm run benchmark
 ```
 
-## Benchmark
-
-```powershell
-node benchmark\visibility-benchmark.js
-```
-
-O benchmark mede um cenário sintético. Não é uma medição universal de navegador, FPS ou uso de GPU.
+O benchmark é sintético e não representa FPS, latência de ponteiro ou desempenho universal de navegador/GPU.
