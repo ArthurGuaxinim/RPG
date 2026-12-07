@@ -237,8 +237,8 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
 
   if (seg[0] === 'campaigns' && seg.length >= 2) {
     const id = seg[1]
-    if (m === 'GET') return getCampaignDetail(id, userId)
-    if (m === 'PUT') {
+    if (m === 'GET' && seg.length === 2) return getCampaignDetail(id, userId)
+    if (m === 'PUT' && seg.length === 2) {
       check(await supabase.from('campaigns').update({
         name: body.name, description: body.description || '', system_name: body.systemName,
         cover_url: body.coverUrl || null, privacy: body.privacy,
@@ -257,7 +257,7 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
       }).eq('id', id), 'Erro ao restaurar campanha')
       return { message: 'Campanha restaurada.' }
     }
-    if (m === 'DELETE') {
+    if (m === 'DELETE' && seg.length === 2) {
       const maps = check(await supabase.from('campaign_maps').select('image_url').eq('campaign_id', id), 'Erro ao localizar imagens dos mapas') as Row[]
       const assets = check(await supabase.from('campaign_token_assets').select('image_url').eq('campaign_id', id), 'Erro ao localizar imagens dos tokens') as Row[]
       const deleted = check(await supabase.from('campaigns').delete().eq('id', id).select('id').maybeSingle(), 'Erro ao excluir campanha')
