@@ -248,7 +248,7 @@ function App() {
   const [characterSheets,setCharacterSheets]=useState<CharacterSheet[]>([])
   const [characterCreateOpen,setCharacterCreateOpen]=useState(false)
   const [selectedCharacter,setSelectedCharacter]=useState<CharacterSheet|null>(null)
-  const [sheetDisplayMode,setSheetDisplayMode]=useState<'modal'|'floating'|'separate'>(
+  const [sheetDisplayMode]=useState<'modal'|'floating'|'separate'>(
     ()=>((localStorage.getItem('cotvrpg-sheet-display') as 'modal'|'floating'|'separate')||'modal')
   )
   const [isSheetPopup]=useState(()=>new URLSearchParams(window.location.search).get('sheetPopup')==='1')
