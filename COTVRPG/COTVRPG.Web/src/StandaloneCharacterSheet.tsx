@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { CharacterRollDetails, CharacterSheetData, ServerManagedHp } from './CharacterSheetModal'
+import type { CharacterRollDetails, CharacterSheetData } from './CharacterSheetModal'
 import { CharacterSheetModal } from './CharacterSheetModal'
 import { CallOfCthulhuSheetModal } from './CallOfCthulhuSheetModal'
 import { supaApi } from './lib/supaApi'
 import * as authApi from './lib/authApi'
-import { supabase } from './lib/supabase'
 
 type Character = {
   id: string
