@@ -10,6 +10,7 @@ import type { MapLightData, MapWallData, MapFogAreaData } from './canvas/CanvasM
 import type { CameraState } from './canvas/camera'
 import { CharacterSheetModal, createDefaultSheetData } from './CharacterSheetModal'
 import { CallOfCthulhuSheetModal, createCocDefaultData } from './CallOfCthulhuSheetModal'
+import { StandaloneCharacterSheet } from './StandaloneCharacterSheet'
 import type { CharacterRollDetails, CharacterSheetData, ServerManagedHp } from './CharacterSheetModal'
 import { supabase } from './lib/supabase'
 import * as authApi from './lib/authApi'
@@ -295,7 +296,12 @@ function App() {
   }
   useEffect(()=>{
     authApi.loadProfile()
-      .then(p=>{if(p){setProfile(p as Profile);setView('lobby');refreshLobby();refreshSocial()}else setView('login')})
+      .then(p=>{
+        if(p){
+          setProfile(p as Profile)
+          if(!isSheetPopup){setView('lobby');refreshLobby();refreshSocial()}
+        }else setView('login')
+      })
       .catch(()=>setView('login'))
       .finally(()=>setLoading(false))
     const {data:sub}=supabase.auth.onAuthStateChange((event)=>{
@@ -305,25 +311,7 @@ function App() {
     return ()=>sub.subscription.unsubscribe()
   },[])
 
-  useEffect(()=>{
-    const params=new URLSearchParams(window.location.search)
-    if(params.get('sheetPopup')!=='1')return
-    const campaignId=params.get('campaignId')
-    const characterId=params.get('characterId')
-    if(!campaignId||!characterId)return
-    void (async()=>{
-      try{
-        const data=await api(`/campaigns/${campaignId}`)
-        setCampaign(data)
-        const characters=await api(`/campaigns/${campaignId}/characters`).catch(()=>[])
-        setCharacterSheets(characters)
-        const character=characters.find((item:any)=>item.id===characterId)
-        if(character)setSelectedCharacter(character)
-        setView('campaign')
-        setSheetDisplayMode('floating')
-      }catch(e){setError(e instanceof Error?e.message:'Erro ao abrir ficha separada')}
-    })()
-  },[])
+
 
   // Envolve uma ação de auth do Supabase com os estados de busy/erro/mensagem.
   async function runAuth(action:()=>Promise<void>) {
@@ -1059,6 +1047,14 @@ function App() {
   }
 
   if(loading)return <main className="app"><div className="loading-card">Recuperando sessão...</div></main>
+  if(isSheetPopup){
+    const params=new URLSearchParams(window.location.search)
+    const campaignId=params.get('campaignId')||''
+    const characterId=params.get('characterId')||''
+    if(!profile)return <main className="app"><section className="auth-card"><div className="notice error">Entre na plataforma na janela principal antes de abrir uma ficha separada.</div><button onClick={()=>window.close()}>Fechar janela</button></section></main>
+    if(!campaignId||!characterId)return <main className="app"><section className="auth-card"><div className="notice error">Link da ficha inválido.</div><button onClick={()=>window.close()}>Fechar janela</button></section></main>
+    return <StandaloneCharacterSheet campaignId={campaignId} characterId={characterId}/>
+  }
   if(!profile)return (
     <main className="app">
       <section className="brand"><div className="sigil">C</div><div><strong>COTV RPG</strong><span>Plataforma de mesa</span></div></section>
