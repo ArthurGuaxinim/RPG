@@ -1,0 +1,38 @@
+name: COTV RPG - CI
+
+on:
+  push:
+    branches:
+      - "testes/**"
+    paths:
+      - "COTVRPG/COTVRPG.Web/**"
+      - ".github/workflows/cotvrpg-ci.yml"
+  pull_request:
+    paths:
+      - "COTVRPG/COTVRPG.Web/**"
+      - ".github/workflows/cotvrpg-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  web-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: COTVRPG/COTVRPG.Web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: COTVRPG/COTVRPG.Web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Build and type-check
+        run: npm run build
