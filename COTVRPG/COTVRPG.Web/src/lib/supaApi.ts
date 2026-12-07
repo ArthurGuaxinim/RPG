@@ -245,9 +245,35 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
       }).eq('id', id), 'Erro ao editar campanha')
       return getCampaignDetail(id, userId)
     }
+    if (m === 'POST' && seg[2] === 'archive') {
+      check(await supabase.from('campaigns').update({
+        status: 'ended', ended_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq('id', id), 'Erro ao arquivar campanha')
+      return { message: 'Campanha arquivada.' }
+    }
+    if (m === 'POST' && seg[2] === 'restore') {
+      check(await supabase.from('campaigns').update({
+        status: 'active', ended_at: null, updated_at: new Date().toISOString(),
+      }).eq('id', id), 'Erro ao restaurar campanha')
+      return { message: 'Campanha restaurada.' }
+    }
     if (m === 'DELETE') {
-      check(await supabase.from('campaigns').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', id), 'Erro ao encerrar')
-      return { message: 'Campanha encerrada.' }
+      const maps = check(await supabase.from('campaign_maps').select('image_url').eq('campaign_id', id), 'Erro ao localizar imagens dos mapas') as Row[]
+      const assets = check(await supabase.from('campaign_token_assets').select('image_url').eq('campaign_id', id), 'Erro ao localizar imagens dos tokens') as Row[]
+      const deleted = check(await supabase.from('campaigns').delete().eq('id', id).select('id').maybeSingle(), 'Erro ao excluir campanha')
+      if (!deleted) fail('Campanha não encontrada ou você não tem permissão para excluí-la.')
+      // O banco remove os registros dependentes por ON DELETE CASCADE.
+      // Os objetos do Storage não participam de cascatas SQL e são limpos separadamente.
+      const mapPaths = maps.map(row => row.image_url).filter((value): value is string => Boolean(value))
+      const tokenPaths = assets.map(row => row.image_url).filter((value): value is string => Boolean(value))
+      const cleanup = await Promise.all([
+        mapPaths.length ? supabase.storage.from('campaign-maps').remove(mapPaths) : Promise.resolve({ error: null }),
+        tokenPaths.length ? supabase.storage.from('campaign-tokens').remove(tokenPaths) : Promise.resolve({ error: null }),
+      ])
+      const storageCleanupPending = cleanup.some(result => Boolean(result.error))
+      if (storageCleanupPending) console.warn('Campanha excluída, mas alguns arquivos do Storage não puderam ser removidos.')
+      ownerCache.delete(id)
+      return { message: 'Campanha excluída definitivamente.', storageCleanupPending }
     }
   }
 
