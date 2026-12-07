@@ -118,7 +118,7 @@ test("índice angular usa fallback quando excede limites", () => {
   assert.equal(createAngularSegmentQuery(segments, origin), null);
 });
 
-test("resultados geométricos equivalem ao cálculo original do ATLAS", () => {
+test("API pública do núcleo preserva a assinatura consumida pelo adaptador ATLAS", () => {
   const origin = { x: 12.5, y: -18.25 };
   const radius = 180;
   const segments = [
@@ -171,4 +171,22 @@ test("entradas inválidas são rejeitadas", () => {
   assert.throws(() => visibilityPolygon(
     { x: 0, y: 0 }, 100, [], { samplesPerCircle: 2 }), /samplesPerCircle/);
   assert.throws(() => normalizeSegments({}), /coleção/);
+});
+
+test("normalização angular trata valores negativos e múltiplas voltas", async () => {
+  const { normalizeAngle } = await import("../src/index.js");
+  const tau = Math.PI * 2;
+  assert.ok(near(normalizeAngle(-0.25), tau - 0.25));
+  assert.ok(near(normalizeAngle(tau * 3 + 0.5), 0.5));
+  assert.throws(() => normalizeAngle(Number.NaN), /Ângulo/);
+});
+
+test("interseção rejeita coordenadas e tolerâncias inválidas", () => {
+  assert.throws(() => segmentIntersection(
+    { x: Number.NaN, y: 0 }, { x: 1, y: 0 },
+    { x: 5, y: -1 }, { x: 5, y: 1 }
+  ), /Ponto/);
+  assert.throws(() => nearestRayIntersection(
+    { x: 0, y: 0 }, { x: 1, y: 0 }, [], Infinity, -1
+  ), /Tolerância/);
 });
