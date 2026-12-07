@@ -1120,7 +1120,7 @@ function App() {
             {campaigns.length?<div className="campaign-grid">{campaigns.map(c=>(
               <article className="campaign-card" key={c.id} onClick={()=>openCampaign(c.id)}>
                 <div className="cover">{c.coverUrl?<img src={c.coverUrl} alt=""/>:<div className="cover-placeholder">RPG</div>}</div>
-                <div className="campaign-info"><div className="status-line"><span>{c.role==='owner'?'Mestre':c.role==='player'?'Jogador':'Membro'}</span><span>{c.memberCount} participantes</span></div><h3>{c.name}</h3><p>{c.systemName}</p><small>{c.owner?.displayName||'Mestre'} · {c.privacy==='public'?'Pública':'Privada'}</small></div>
+                <div className="campaign-info"><div className="status-line"><span>{c.status==='ended'?'Arquivada':c.role==='owner'?'Mestre':c.role==='player'?'Jogador':'Membro'}</span><span>{c.memberCount} participantes</span></div><h3>{c.name}</h3><p>{c.systemName}</p><small>{c.owner?.displayName||'Mestre'} · {c.privacy==='public'?'Pública':'Privada'}</small></div>
               </article>
             ))}</div>:<Empty title="Nenhuma campanha ainda" body="Crie sua primeira campanha ou aceite um convite recebido." action={()=>setCreateOpen(true)}/>}
           </section>
