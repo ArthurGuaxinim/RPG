@@ -235,7 +235,7 @@ export async function supaApi(path: string, method = 'GET', body?: any): Promise
     return { campaignId: res.campaignId, name: res.name, alreadyMember: res.alreadyMember }
   }
 
-  if (seg[0] === 'campaigns' && seg.length === 2) {
+  if (seg[0] === 'campaigns' && seg.length >= 2) {
     const id = seg[1]
     if (m === 'GET') return getCampaignDetail(id, userId)
     if (m === 'PUT') {
