@@ -31,10 +31,14 @@ export function normalizeAngle(angle) {
 }
 
 export function segmentIntersection(origin, direction, a, b, tolerance = DEFAULT_TOLERANCE) {
+  origin = validatePoint(origin, tolerance);
+  direction = validatePoint(direction, tolerance);
+  a = validatePoint(a, tolerance);
+  b = validatePoint(b, tolerance);
   const sx = b.x - a.x;
   const sy = b.y - a.y;
   const denominator = direction.x * sy - direction.y * sx;
-  if (Math.abs(denominator) < tolerance) return null;
+  if (Math.abs(denominator) <= tolerance) return null;
   const ax = a.x - origin.x;
   const ay = a.y - origin.y;
   const rayDistance = (ax * sy - ay * sx) / denominator;
@@ -48,8 +52,8 @@ export function segmentIntersection(origin, direction, a, b, tolerance = DEFAULT
 }
 
 export function nearestRayIntersection(origin, direction, segments, maxDistance = Infinity, tolerance = DEFAULT_TOLERANCE) {
-  if (!origin || !direction) throw new TypeError("Origem ou direção inválida.");
-  if (!Number.isFinite(direction.x) || !Number.isFinite(direction.y)) throw new TypeError("Direção inválida.");
+  origin = validatePoint(origin, tolerance);
+  direction = validatePoint(direction, tolerance);
   const length = Math.hypot(direction.x, direction.y);
   if (length < tolerance) throw new RangeError("A direção do raio não pode ser degenerada.");
   if (maxDistance !== Infinity &&
