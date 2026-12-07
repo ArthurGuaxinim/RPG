@@ -36,3 +36,4 @@ jobs:
         run: npm test
       - name: Build and type-check
         run: npm run build
+# Re-run checks after the standalone sheet and campaign lifecycle updates.
